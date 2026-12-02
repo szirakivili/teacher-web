@@ -73,6 +73,37 @@
     </div>
   </div>
 
+  <!-- NOTEBOOK BEKÜLDÉS MEGERŐSÍTŐ ABLAK -->
+  <div class="runtime-modal-backdrop hidden" id="submit-confirm-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
+    <div class="runtime-modal-card" id="submit-confirm-card" tabindex="-1">
+      <div class="runtime-icon-ring" id="submit-modal-icon-ring">
+        <i class="fa-solid fa-paper-plane"></i>
+      </div>
+      <div class="runtime-modal-title" id="submit-confirm-title">Notebook beküldése</div>
+      <div class="runtime-modal-desc" id="submit-confirm-desc">
+        Biztosan be szeretnéd küldeni a munkafüzetet?
+      </div>
+
+      <div class="submit-summary-box" id="submit-summary-box">
+        <div><strong>Név:</strong> <span id="submit-summary-name">-</span></div>
+        <div><strong>Munkafüzet:</strong> <span id="submit-summary-file">-</span></div>
+      </div>
+
+      <div class="submit-status-msg" id="submit-status-msg"></div>
+
+      <div class="warning-modal-buttons" id="submit-modal-buttons">
+        <button type="button" class="btn" id="submit-cancel-btn">
+          <i class="fa-solid fa-xmark"></i>
+          <span>Mégse</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="submit-confirm-btn">
+          <i class="fa-solid fa-check"></i>
+          <span>Igen, beküldöm</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- =========================================================
        1. KEZDŐLAP (FÁJLNÉV MEGADÁSA + RÖPDOLGOZAT / TÉMAZÁRÓ / ÓRA)
        ========================================================= -->
@@ -109,17 +140,28 @@
 
       <form id="start-form" novalidate>
         <div class="form-group">
-          <label class="form-label" for="start-filename-input">
-            <i class="fa-solid fa-file-code"></i>
-            <span>Notebook fájl neve</span>
-          </label>
           <div class="filename-input-group">
-            <span class="input-leading-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+            <span class="input-leading-icon"><i class="fa-solid fa-user"></i></span>
+            <input
+              type="text"
+              id="start-student-name-input"
+              class="filename-input"
+              placeholder="Kitöltő neve"
+              aria-label="Kitöltő neve"
+              autocomplete="name"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="filename-input-group">
+            <span class="input-leading-icon"><i class="fa-solid fa-file-code"></i></span>
             <input
               type="text"
               id="start-filename-input"
               class="filename-input"
-              placeholder="pl. feladatok_01"
+              placeholder="Notebook fájl neve"
+              aria-label="Notebook fájl neve"
               autocomplete="off"
               spellcheck="false"
             />
@@ -199,6 +241,10 @@
           <i class="fa-solid fa-file-code"></i>
           <span id="notebook-title">notebook.ipynb</span>
         </span>
+        <span class="notebook-filename" id="notebook-student-badge">
+          <i class="fa-solid fa-user"></i>
+          <span id="notebook-student-name">-</span>
+        </span>
       </div>
 
       <div class="header-actions">
@@ -237,6 +283,17 @@
 
     <main>
       <div class="notebook-sheet" id="notebook-container"></div>
+
+      <div class="notebook-submit-bar" id="notebook-submit-bar">
+        <div class="submit-bar-info">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Ha elkészültél a feladatokkal, küldd be a munkafüzetet!</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-submit-notebook" id="open-submit-modal-btn">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Notebook beküldése</span>
+        </button>
+      </div>
     </main>
   </div>
 
@@ -666,6 +723,17 @@
     let cells = [];
     let examTimerInterval = null;
 
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxk3DzQkX2ecCQF16Cij9BwMsU51he4oBdEUK0yOjfDs-3-5PC7qfWVbum8rRJNzzbx/exec';
+
+    let currentStudentName = '';
+    let currentFileName = '';
+    let currentMode = 'none';
+    let originalNotebookMetadata = {};
+    let submissionStatus = 'szabályos';
+    let submissionReason = '-';
+    let isSubmitModalOpen = false;
+    let isSubmitting = false;
+
     const editors = {};
     const cellDomRefs = {};
 
@@ -739,6 +807,14 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (isSubmitModalOpen) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        if (!isSubmitting) closeSubmitConfirmModal();
+        return;
+      }
+      
       if (e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape' || e.keyCode === 27) {
         if (isNotebookOpened && !allowFullscreenExit) {
           e.preventDefault();
@@ -782,6 +858,9 @@
       } else if (isFsWarningOpen && !fsExitCard.contains(e.target)) {
         e.stopPropagation();
         fsStayBtn.focus();
+      } else if (isSubmitModalOpen && !submitConfirmCard.contains(e.target)) {
+        e.stopPropagation();
+        submitConfirmCard.focus();
       }
     }, true);
 
@@ -1332,11 +1411,14 @@ def _prepare_cell(source_code):
       refs.clearOutBtn.disabled = true;
       refs.promptEl.textContent = '[*]';
       refs.outputEl.innerHTML = '';
+      cell.outputs = [];
+      const stdoutChunks = [];
       refs.outputRow.classList.add('has-output');
 
       let currentLineDiv = null;
 
       const appendOutput = (text) => {
+        stdoutChunks.push(text);
         const parts = text.split('\n');
         parts.forEach((part, idx) => {
           if (idx > 0) currentLineDiv = null;
@@ -1387,6 +1469,7 @@ def _prepare_cell(source_code):
               e.preventDefault();
               cancelPendingInput = null;
               const val = inp.value;
+              stdoutChunks.push(val + '\n');
               const doneSpan = document.createElement('span');
               doneSpan.className = 'submitted-input';
               doneSpan.textContent = val;
@@ -1421,6 +1504,14 @@ await __jp_cell_runner__()
         }
 
         executionCounter++;
+        cell.executionCount = executionCounter;
+        if (stdoutChunks.length > 0) {
+          cell.outputs.push({
+            output_type: 'stream',
+            name: 'stdout',
+            text: textToSourceLines(stdoutChunks.join(''))
+          });
+        }
         refs.promptEl.textContent = `[${executionCounter}]`;
 
         if (refs.outputEl.innerHTML.trim() === '') {
@@ -1432,6 +1523,19 @@ await __jp_cell_runner__()
         errBox.textContent = String(err.message || err)
           .replace(/File "<exec>", line \d+, in <module>\n/g, '')
           .replace(/File "<cell>", line \d+, in __jp_cell_runner__\n/g, '');
+        const cleanErr = errBox.textContent;
+        if (stdoutChunks.length > 0) {
+          cell.outputs.push({
+            output_type: 'stream',
+            name: 'stdout',
+            text: textToSourceLines(stdoutChunks.join(''))
+          });
+        }
+        cell.outputs.push({
+          output_type: 'stream',
+          name: 'stderr',
+          text: textToSourceLines(cleanErr)
+        });
         refs.outputEl.appendChild(errBox);
         refs.promptEl.textContent = '[!]';
       } finally {
@@ -1699,11 +1803,20 @@ await __jp_cell_runner__()
       return rawCells.map((c, index) => {
         const sourceText = Array.isArray(c.source) ? c.source.join('') : (c.source || '');
         return {
-          id: `jp-cell-${index}`,
+          id: c.id || `jp-cell-${index}`,
           type: c.cell_type === 'code' ? 'code' : 'markdown',
-          content: sourceText
+          content: sourceText,
+          metadata: c.metadata || {},
+          executionCount: typeof c.execution_count === 'number' ? c.execution_count : null,
+          outputs: Array.isArray(c.outputs) ? c.outputs : []
         };
       });
+    }
+
+    function textToSourceLines(text) {
+      if (!text) return [];
+      const lines = String(text).split('\n');
+      return lines.map((line, idx) => (idx < lines.length - 1 ? line + '\n' : line));
     }
 
     let copiedFullLine = null;
@@ -1804,6 +1917,8 @@ await __jp_cell_runner__()
             if (runningCellId === cell.id) return;
             outputEl.innerHTML = '';
             outputRow.classList.remove('has-output');
+            cell.outputs = [];
+            cell.executionCount = null;
           };
           outPromptEl.appendChild(clearOutBtn);
 
@@ -2093,12 +2208,21 @@ await __jp_cell_runner__()
       });
     }
 
-    function openNotebookView(fileName, ipynbData, mode) {
+    const studentNameInput = document.getElementById('start-student-name-input');
+
+    function openNotebookView(fileName, ipynbData, mode, studentName) {
       isNotebookOpened = true;
+      currentFileName = fileName;
+      currentMode = mode;
+      currentStudentName = studentName;
+      originalNotebookMetadata = ipynbData.metadata ? { ...ipynbData.metadata } : {};
+
       cells = parseIpynb(ipynbData);
       if (cells.length > 0) activeCellId = cells[0].id;
 
       document.getElementById('notebook-title').textContent = fileName;
+      document.getElementById('notebook-title').textContent = fileName;
+      document.getElementById('notebook-student-name').textContent = studentName;
       document.getElementById('start-screen').classList.add('hidden');
       document.getElementById('notebook-app').classList.add('visible');
 
@@ -2153,6 +2277,13 @@ await __jp_cell_runner__()
         return;
       }
 
+      const studentName = studentNameInput.value.trim();
+      if (!studentName) {
+        showStartError('<i class="fa-solid fa-circle-exclamation"></i> Kérlek add meg a nevedet!');
+        studentNameInput.focus();
+        return;
+      }
+
       enterLockedFullscreen();
 
       const selectedMode = quizCheckbox.checked
@@ -2168,7 +2299,7 @@ await __jp_cell_runner__()
           throw new Error(`HTTP ${response.status}`);
         }
         const jsonData = await response.json();
-        openNotebookView(fullFileName, jsonData, selectedMode);
+        openNotebookView(fullFileName, jsonData, selectedMode, studentName);
       } catch (err) {
         showStartError(
           `<i class="fa-solid fa-circle-exclamation"></i> A(z) <strong>${escapeHtml(fullFileName)}</strong> fájl nem található. Ellenőrizd a beírt munkafüzet nevét!`
@@ -2198,6 +2329,156 @@ await __jp_cell_runner__()
         ref.promptEl.textContent = '[ ]';
       });
     });
+
+    // =========================================================
+    // NOTEBOOK ÖSSZEÁLLÍTÁSA ÉS BEKÜLDÉSE GOOGLE APPS SCRIPT-TEL
+    // =========================================================
+    const openSubmitModalBtn = document.getElementById('open-submit-modal-btn');
+    const submitConfirmBackdrop = document.getElementById('submit-confirm-backdrop');
+    const submitConfirmCard = document.getElementById('submit-confirm-card');
+    const submitModalIconRing = document.getElementById('submit-modal-icon-ring');
+    const submitConfirmTitle = document.getElementById('submit-confirm-title');
+    const submitConfirmDesc = document.getElementById('submit-confirm-desc');
+    const submitSummaryName = document.getElementById('submit-summary-name');
+    const submitSummaryFile = document.getElementById('submit-summary-file');
+    const submitStatusMsg = document.getElementById('submit-status-msg');
+    const submitCancelBtn = document.getElementById('submit-cancel-btn');
+    const submitConfirmBtn = document.getElementById('submit-confirm-btn');
+
+    function buildNotebookPayload() {
+      const serializedCells = cells.map((cell) => {
+        if (cell.type === 'code') {
+          const codeValue = editors[cell.id] ? editors[cell.id].getValue() : cell.content;
+          return {
+            id: cell.id,
+            cell_type: 'code',
+            metadata: cell.metadata || {},
+            execution_count: typeof cell.executionCount === 'number' ? cell.executionCount : null,
+            source: textToSourceLines(codeValue),
+            outputs: Array.isArray(cell.outputs) ? cell.outputs : []
+          };
+        }
+
+        return {
+          id: cell.id,
+          cell_type: 'markdown',
+          metadata: cell.metadata || {},
+          source: textToSourceLines(cell.content)
+        };
+      });
+
+      return {
+        studentName: currentStudentName || 'Ismeretlen_kitolto',
+        originalFileName: currentFileName || 'notebook.ipynb',
+        statusz: submissionStatus,
+        indok: submissionReason,
+        mod: currentMode,
+        notebookContent: {
+          nbformat: 4,
+          nbformat_minor: 5,
+          metadata: originalNotebookMetadata || {},
+          cells: serializedCells
+        }
+      };
+    }
+
+    function openSubmitConfirmModal() {
+      if (isModalLocked || isSubmitModalOpen) return;
+      isSubmitModalOpen = true;
+
+      submitSummaryName.textContent = currentStudentName;
+      submitSummaryFile.textContent = currentFileName;
+      submitModalIconRing.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      submitConfirmTitle.textContent = 'Notebook beküldése';
+      submitConfirmDesc.textContent = 'Biztosan be szeretnéd küldeni a munkafüzetet? A beküldés után az aktuális kódok és kimenetek feltöltésre kerülnek.';
+      submitStatusMsg.className = 'submit-status-msg';
+      submitStatusMsg.innerHTML = '';
+
+      submitCancelBtn.style.display = '';
+      submitCancelBtn.disabled = false;
+      submitConfirmBtn.style.display = '';
+      submitConfirmBtn.disabled = false;
+      submitConfirmBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Igen, beküldöm</span>';
+
+      submitConfirmBackdrop.style.display = 'flex';
+      void submitConfirmBackdrop.offsetWidth;
+      submitConfirmBackdrop.classList.remove('hidden');
+      setTimeout(() => submitConfirmBtn.focus(), 20);
+    }
+
+    function closeSubmitConfirmModal() {
+      if (isSubmitting) return;
+      isSubmitModalOpen = false;
+      submitConfirmBackdrop.classList.add('hidden');
+      setTimeout(() => {
+        if (!isSubmitModalOpen) {
+          submitConfirmBackdrop.style.display = 'none';
+        }
+      }, 250);
+    }
+
+    async function submitNotebookToGoogleScript() {
+      if (isSubmitting) return;
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes('IDE_JON_A_SCRIPT_ID')) {
+        submitStatusMsg.className = 'submit-status-msg error';
+        submitStatusMsg.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Nincs beállítva a Google Apps Script URL!';
+        return;
+      }
+
+      isSubmitting = true;
+      submitCancelBtn.disabled = true;
+      submitConfirmBtn.disabled = true;
+      submitConfirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Feltöltés...</span>';
+      submitModalIconRing.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+      submitStatusMsg.className = 'submit-status-msg';
+      submitStatusMsg.innerHTML = '';
+
+      try {
+        const payload = buildNotebookPayload();
+
+        // Fontos: text/plain fejléc kell, hogy a böngésző ne küldjön CORS preflight (OPTIONS) kérést a Google Apps Scriptnek
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || `Szerverhiba (HTTP ${response.status})`);
+        }
+
+        submitModalIconRing.innerHTML = '<i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i>';
+        submitConfirmTitle.textContent = 'Sikeres beküldés!';
+        submitConfirmDesc.textContent = 'A munkafüzeted sikeresen feltöltésre került.';
+        submitStatusMsg.className = 'submit-status-msg success';
+        submitStatusMsg.innerHTML =
+          `<i class="fa-solid fa-check"></i> Mentett fájl: <strong>${escapeHtml(result.fileName)}</strong> (${escapeHtml(result.savedAt)})`;
+
+        submitConfirmBtn.style.display = 'none';
+        submitCancelBtn.disabled = false;
+        submitCancelBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> <span>Bezárás</span>';
+
+        openSubmitModalBtn.disabled = true;
+        openSubmitModalBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Beküldve</span>';
+        allowFullscreenExit = true;
+      } catch (err) {
+        submitModalIconRing.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red);"></i>';
+        submitStatusMsg.className = 'submit-status-msg error';
+        submitStatusMsg.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Hiba a beküldés során: ${escapeHtml(String(err.message || err))}`;
+        submitCancelBtn.disabled = false;
+        submitConfirmBtn.disabled = false;
+        submitConfirmBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> <span>Újrapróbálás</span>';
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    openSubmitModalBtn.addEventListener('click', openSubmitConfirmModal);
+    submitCancelBtn.addEventListener('click', closeSubmitConfirmModal);
+    submitConfirmBtn.addEventListener('click', submitNotebookToGoogleScript);
 
     // Python futtatókörnyezet indítása
     initPyodideRuntime();

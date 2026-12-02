@@ -294,6 +294,20 @@ body {
     flex-wrap: wrap;
 }
 
+.warning-modal-buttons .btn {
+  width: auto;
+}
+
+#submit-modal-buttons .btn {
+  flex: 1 1 0;
+  width: auto;
+  justify-content: center;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+
 .btn-stay-fs {
     background: var(--primary-btn-gradient);
     border: none;
@@ -1320,4 +1334,78 @@ li.CodeMirror-hint-active {
     .notebook-sheet { padding: 16px 12px 24px 8px; }
     .jp-markdown { padding-left: 16px; }
     .jp-prompt-col, .jp-out-prompt { width: 52px; }
+}
+
+.notebook-submit-bar {
+  max-width: 1080px;
+  margin: 24px auto 48px;
+  padding: 18px 24px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-main);
+  border-radius: 14px;
+  box-shadow: var(--shadow-paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.submit-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.submit-bar-info i {
+  color: var(--jupyter-blue);
+  font-size: 1.15rem;
+}
+
+.btn-submit-notebook {
+  width: auto;
+  margin-left: auto;
+  padding: 10px 20px;
+  font-weight: 600;
+}
+
+.submit-summary-box {
+  width: 100%;
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  background: var(--status-bg);
+  border: 1px solid var(--border-main);
+  border-radius: 10px;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.submit-status-msg {
+  display: none;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.submit-status-msg.success {
+  display: block;
+  background: rgba(63, 185, 80, 0.14);
+  border: 1px solid var(--accent-green);
+  color: var(--accent-green);
+}
+
+.submit-status-msg.error {
+  display: block;
+  background: rgba(248, 81, 73, 0.14);
+  border: 1px solid var(--accent-red);
+  color: var(--accent-red);
 }
