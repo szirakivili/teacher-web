@@ -58,7 +58,8 @@
       </div>
       <div class="runtime-modal-title" id="fs-exit-title">Teljes képernyős mód</div>
       <div class="runtime-modal-desc">
-        Biztosan kilépsz a teljes képernyőből?
+        Biztosan kilépsz a teljes képernyőből?<br>
+        <strong>Ha kilépsz, a munkafüzeted azonnal beküldésre kerül.</strong>
       </div>
       <div class="warning-modal-buttons">
         <button type="button" class="btn btn-stay-fs" id="fs-stay-btn">
@@ -68,6 +69,31 @@
         <button type="button" class="btn btn-leave-fs" id="fs-leave-btn">
           <i class="fa-solid fa-compress"></i>
           <span>Igen, kilépés</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SZABÁLYSZEGÉS MIATTI AUTOMATIKUS BEKÜLDÉS ABLAKA -->
+  <div class="runtime-modal-backdrop" id="violation-backdrop" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="violation-title">
+    <div class="runtime-modal-card warning-card" id="violation-card" tabindex="-1">
+      <div class="runtime-icon-ring warning-icon-ring">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <div class="runtime-modal-title" id="violation-title">Lezárva!</div>
+      <div class="runtime-modal-desc">
+        A rendszer szabályszegést észlelt, ezért a munkafüzetedet automatikusan beküldi.<br>
+        <strong id="violation-reason"></strong>
+      </div>
+      <div class="submit-status-msg" id="violation-status-msg"></div>
+      <div class="warning-modal-buttons">
+        <button type="button" class="btn" id="violation-download-btn" style="display: none;">
+          <i class="fa-solid fa-download"></i>
+          <span>Letöltés (.ipynb)</span>
+        </button>
+        <button type="button" class="btn btn-stay-fs" id="violation-retry-btn" style="display: none;">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span>Újrapróbálás</span>
         </button>
       </div>
     </div>
@@ -95,6 +121,10 @@
         <button type="button" class="btn" id="submit-cancel-btn">
           <i class="fa-solid fa-xmark"></i>
           <span>Mégse</span>
+        </button>
+        <button type="button" class="btn" id="submit-download-btn" style="display: none;">
+          <i class="fa-solid fa-download"></i>
+          <span>Letöltés</span>
         </button>
         <button type="button" class="btn btn-primary" id="submit-confirm-btn">
           <i class="fa-solid fa-check"></i>
@@ -137,6 +167,10 @@
       <p class="start-subtitle">
         Add meg a megnyitni kívánt munkafüzet nevét!
       </p>
+
+      <div id="start-rules" style="margin: 0 0 20px; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5; color: var(--text-primary); background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(245, 158, 11, 0.08)); border: 1px solid rgba(245, 180, 30, 0.45);">
+        <strong style="color: var(--accent-yellow);"><i class="fa-solid fa-triangle-exclamation"></i></strong> A munkafüzet teljes képernyőn fut. Ha kilépsz (vagy megpróbálsz kilépni), a notebook <strong>automatikusan beküldésre kerül</strong>!
+      </div>
 
       <form id="start-form" novalidate>
         <div class="form-group">
@@ -733,6 +767,9 @@
     let submissionReason = '-';
     let isSubmitModalOpen = false;
     let isSubmitting = false;
+    let isProtectionActive = false;   // csalásvédelem élesítve
+    let isSubmitted = false;          // sikeres beküldés után végleg lezárva
+    let isViolationLocked = false;    // szabályszegés miatt lezárva
 
     const editors = {};
     const cellDomRefs = {};
@@ -765,7 +802,7 @@
     }
 
     function openExitFullscreenWarning() {
-      if (isFsWarningOpen || isModalLocked) return;
+      if (isFsWarningOpen || isViolationLocked) return;
       isFsWarningOpen = true;
       fsExitBackdrop.style.display = 'flex';
       void fsExitBackdrop.offsetWidth;
@@ -788,14 +825,24 @@
     fsStayBtn.addEventListener('click', async () => {
       closeExitFullscreenWarning();
       await enterLockedFullscreen();
+      // Ha nem sikerült visszaváltani, a figyelmeztetés marad
+      if (isProtectionActive && document.fullscreenEnabled && !document.fullscreenElement) {
+        openExitFullscreenWarning();
+        return;
+      }
       if (activeCellId && editors[activeCellId]) {
         editors[activeCellId].focus();
       }
     });
 
     fsLeaveBtn.addEventListener('click', async () => {
+      const wasProtected = isProtectionActive;
       allowFullscreenExit = true;
       closeExitFullscreenWarning();
+      if (wasProtected) {
+        handleViolation('Kilépés a teljes képernyőből');
+        return;
+      }
       try {
         if (navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
           navigator.keyboard.unlock();
@@ -807,6 +854,13 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'F4' || e.keyCode === 115) && isProtectionActive && !isSubmitting) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        handleViolation('Ablak bezárásának kísérlete (Alt+F4)');
+        return;
+      }
+
       if (isSubmitModalOpen) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -852,12 +906,15 @@
     modalCard.focus();
 
     document.addEventListener('focusin', (e) => {
-      if (isModalLocked && !modalCard.contains(e.target)) {
+      if (isViolationLocked) return;
+      if (isFsWarningOpen) {
+        if (!fsExitCard.contains(e.target)) {
+          e.stopPropagation();
+          fsStayBtn.focus();
+        }
+      } else if (isModalLocked && !modalCard.contains(e.target)) {
         e.stopPropagation();
         modalCard.focus();
-      } else if (isFsWarningOpen && !fsExitCard.contains(e.target)) {
-        e.stopPropagation();
-        fsStayBtn.focus();
       } else if (isSubmitModalOpen && !submitConfirmCard.contains(e.target)) {
         e.stopPropagation();
         submitConfirmCard.focus();
@@ -865,7 +922,7 @@
     }, true);
 
     document.addEventListener('keydown', (e) => {
-      if (isModalLocked && e.key === 'Tab') {
+      if (isModalLocked && !isFsWarningOpen && !isViolationLocked && e.key === 'Tab') {
         e.preventDefault();
         if (modalActions.classList.contains('visible')) {
           modalCloseBtn.focus();
@@ -2210,6 +2267,13 @@ await __jp_cell_runner__()
 
     const studentNameInput = document.getElementById('start-student-name-input');
 
+    function armProtection() {
+      isProtectionActive = true;
+      if (document.fullscreenEnabled && !document.fullscreenElement) {
+        openExitFullscreenWarning();
+      }
+    }
+
     function openNotebookView(fileName, ipynbData, mode, studentName) {
       isNotebookOpened = true;
       currentFileName = fileName;
@@ -2284,7 +2348,7 @@ await __jp_cell_runner__()
         return;
       }
 
-      enterLockedFullscreen();
+      const fullscreenRequest = enterLockedFullscreen();
 
       const selectedMode = quizCheckbox.checked
         ? 'quiz'
@@ -2300,6 +2364,7 @@ await __jp_cell_runner__()
         }
         const jsonData = await response.json();
         openNotebookView(fullFileName, jsonData, selectedMode, studentName);
+        fullscreenRequest.then(armProtection);
       } catch (err) {
         showStartError(
           `<i class="fa-solid fa-circle-exclamation"></i> A(z) <strong>${escapeHtml(fullFileName)}</strong> fájl nem található. Ellenőrizd a beírt munkafüzet nevét!`
@@ -2393,6 +2458,7 @@ await __jp_cell_runner__()
       submitConfirmDesc.textContent = 'Biztosan be szeretnéd küldeni a munkafüzetet? A beküldés után az aktuális kódok és kimenetek feltöltésre kerülnek.';
       submitStatusMsg.className = 'submit-status-msg';
       submitStatusMsg.innerHTML = '';
+      document.getElementById('submit-download-btn').style.display = 'none';
 
       submitCancelBtn.style.display = '';
       submitCancelBtn.disabled = false;
@@ -2406,8 +2472,38 @@ await __jp_cell_runner__()
       setTimeout(() => submitConfirmBtn.focus(), 20);
     }
 
+    // Beküldés után a munkafüzet eltűnik, nem nézegethető tovább
+    // Sikertelen beküldés esetén mentés a számítógépre
+    const submitDownloadBtn = document.getElementById('submit-download-btn');
+    let isDownloading = false;
+
+    function downloadNotebook(payload) {
+      isDownloading = true;
+      const blob = new Blob([JSON.stringify(payload.notebookContent, null, 1)], { type: 'application/x-ipynb+json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = payload.originalFileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      // Ha nem nyílt mentési ablak, a védelem hamar visszaáll; ha nyílt, a fókusz visszatérésekor
+      setTimeout(() => { if (document.hasFocus()) isDownloading = false; }, 1500);
+    }
+
+    window.addEventListener('focus', () => { isDownloading = false; });
+    submitDownloadBtn.addEventListener('click', () => downloadNotebook(buildNotebookPayload()));
+
+    function removeNotebookView() {
+      if (cancelPendingInput) cancelPendingInput();
+      const app = document.getElementById('notebook-app');
+      app.classList.remove('visible');
+      app.inert = true;
+      document.getElementById('notebook-container').innerHTML = '';
+    }
+
     function closeSubmitConfirmModal() {
-      if (isSubmitting) return;
+      if (isSubmitting || isSubmitted) return;
       isSubmitModalOpen = false;
       submitConfirmBackdrop.classList.add('hidden');
       setTimeout(() => {
@@ -2426,6 +2522,7 @@ await __jp_cell_runner__()
       }
 
       isSubmitting = true;
+      submitDownloadBtn.style.display = 'none';
       submitCancelBtn.disabled = true;
       submitConfirmBtn.disabled = true;
       submitConfirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Feltöltés...</span>';
@@ -2458,12 +2555,14 @@ await __jp_cell_runner__()
           `<i class="fa-solid fa-check"></i> Mentett fájl: <strong>${escapeHtml(result.fileName)}</strong> (${escapeHtml(result.savedAt)})`;
 
         submitConfirmBtn.style.display = 'none';
-        submitCancelBtn.disabled = false;
-        submitCancelBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> <span>Bezárás</span>';
+        submitCancelBtn.style.display = 'none';
+        isSubmitted = true;
+        removeNotebookView();
 
         openSubmitModalBtn.disabled = true;
         openSubmitModalBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Beküldve</span>';
         allowFullscreenExit = true;
+        isProtectionActive = false;
       } catch (err) {
         submitModalIconRing.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red);"></i>';
         submitStatusMsg.className = 'submit-status-msg error';
@@ -2471,10 +2570,168 @@ await __jp_cell_runner__()
         submitCancelBtn.disabled = false;
         submitConfirmBtn.disabled = false;
         submitConfirmBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> <span>Újrapróbálás</span>';
+        submitDownloadBtn.style.display = '';
       } finally {
         isSubmitting = false;
       }
     }
+
+    // =========================================================
+    // CSALÁSVÉDELEM: BÁRMILYEN KILÉPÉS ESETÉN AUTOMATIKUS BEKÜLDÉS
+    // =========================================================
+    const KEEPALIVE_LIMIT = 64 * 1024; // a böngészők ennyit engednek elküldeni bezárás közben
+    const violationBackdrop = document.getElementById('violation-backdrop');
+    const violationCard = document.getElementById('violation-card');
+    const violationReason = document.getElementById('violation-reason');
+    const violationStatusMsg = document.getElementById('violation-status-msg');
+    const violationRetryBtn = document.getElementById('violation-retry-btn');
+
+    const violationDownloadBtn = document.getElementById('violation-download-btn');
+    let violationPayload = null;
+    let violationDelivered = false;
+    let violationUsedKeepalive = false;
+
+    function addViolationMark(fileName) {
+      return fileName.replace(/(\.ipynb)?$/i, ' (X)$1');
+    }
+
+    function byteLength(text) {
+      return new TextEncoder().encode(text).length;
+    }
+
+    // Ha túl nagy a munkafüzet, a kódok maradnak, a kimenetek (majd a szövegcellák) kimaradnak
+    function shrinkPayload(payload) {
+      const copy = JSON.parse(JSON.stringify(payload));
+      copy.notebookContent.cells.forEach(c => { if (c.cell_type === 'code') c.outputs = []; });
+      if (byteLength(JSON.stringify(copy)) > KEEPALIVE_LIMIT) {
+        copy.notebookContent.cells = copy.notebookContent.cells.filter(c => c.cell_type === 'code');
+      }
+      return JSON.stringify(copy);
+    }
+
+    function setViolationStatus(type, html) {
+      violationStatusMsg.className = 'submit-status-msg' + (type ? ' ' + type : '');
+      violationStatusMsg.style.display = 'block';
+      violationStatusMsg.innerHTML = html;
+    }
+
+    async function sendViolationPayload() {
+      violationRetryBtn.style.display = 'none';
+      violationDownloadBtn.style.display = 'none';
+      setViolationStatus('', '<i class="fa-solid fa-circle-notch fa-spin"></i> Feltöltés... Ne zárd be az oldalt!');
+
+      const body = JSON.stringify(violationPayload);
+      violationUsedKeepalive = byteLength(body) <= KEEPALIVE_LIMIT;
+
+      try {
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          keepalive: violationUsedKeepalive
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || `Szerverhiba (HTTP ${response.status})`);
+        }
+        violationDelivered = true;
+        setViolationStatus('success',
+          `<i class="fa-solid fa-check"></i> Beküldve: <strong>${escapeHtml(result.fileName)}</strong> (${escapeHtml(result.savedAt)})`);
+      } catch (err) {
+        setViolationStatus('error',
+          `<i class="fa-solid fa-circle-exclamation"></i> Hiba a beküldés során: ${escapeHtml(String(err.message || err))}`);
+        violationRetryBtn.style.display = '';
+        violationDownloadBtn.style.display = '';
+      }
+    }
+
+    function handleViolation(reason, isUnloading = false) {
+      if (!isProtectionActive || isSubmitting) return; // folyamatban lévő szabályos beküldést nem zavarunk
+      isProtectionActive = false;
+      isViolationLocked = true;
+      allowFullscreenExit = true;
+
+      submissionStatus = 'szabálytalan';
+      submissionReason = reason;
+      violationPayload = buildNotebookPayload();
+      violationPayload.originalFileName = addViolationMark(violationPayload.originalFileName);
+
+      // Minden más ablak bezárása, a munkafüzet lezárása
+      closeExitFullscreenWarning();
+      closeSubmitConfirmModal();
+      modalBackdrop.style.display = 'none';
+      isModalLocked = false;
+      if (cancelPendingInput) cancelPendingInput();
+      Object.values(editors).forEach(cm => cm.setOption('readOnly', 'nocursor'));
+      openSubmitModalBtn.disabled = true;
+      removeNotebookView();
+
+      violationReason.textContent = reason;
+      violationBackdrop.style.display = 'flex';
+      violationCard.focus();
+
+      try {
+        if (navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
+          navigator.keyboard.unlock();
+        }
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (err) {}
+
+      if (isUnloading) {
+        sendOnUnload();
+      } else {
+        sendViolationPayload();
+      }
+    }
+
+    function sendOnUnload() {
+      let body = JSON.stringify(violationPayload);
+      if (byteLength(body) > KEEPALIVE_LIMIT) body = shrinkPayload(violationPayload);
+      violationUsedKeepalive = true;
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body,
+        keepalive: true
+      }).catch(() => {});
+    }
+
+    violationRetryBtn.addEventListener('click', sendViolationPayload);
+    violationDownloadBtn.addEventListener('click', () => downloadNotebook(violationPayload));
+
+    // Fül bezárása, frissítés: először a böngésző saját megerősítő ablaka jelenik meg.
+    // Beküldés csak akkor történik, ha az oldalt tényleg elhagyják (pagehide).
+    let isLeavePromptOpen = false;
+
+    window.addEventListener('beforeunload', (e) => {
+      if (!isProtectionActive || isSubmitting) return;
+      isLeavePromptOpen = true;
+      e.preventDefault();
+      e.returnValue = '';
+      // "Mégse" után a védelem visszaáll (az ablak alatt az időzítő áll)
+      setTimeout(() => { isLeavePromptOpen = false; }, 500);
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (isProtectionActive) {
+        handleViolation('Böngésző fül bezárása vagy frissítése', true);
+      } else if (violationPayload && !violationDelivered && !violationUsedKeepalive) {
+        sendOnUnload(); // a nagy fájl feltöltése még nem ért véget
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && !isLeavePromptOpen) {
+        handleViolation('Másik fülre/alkalmazásba váltás');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (isLeavePromptOpen || isDownloading) return; // a megerősítő ablak miatti fókuszvesztés nem szabálytalanság
+      handleViolation('Fókusz elvesztése');
+    });
 
     openSubmitModalBtn.addEventListener('click', openSubmitConfirmModal);
     submitCancelBtn.addEventListener('click', closeSubmitConfirmModal);

@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KZMK Python Notebook</title>
+
+  <!-- Python logó Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 110'%3E%3Cpath fill='%23387EB8' d='M54.5 6C30.4 6 32 16.4 32 16.4l.03 10.8h22.9v3.2H23.1S8 28.7 8 52.8c0 24.1 13.2 23.2 13.2 23.2h7.9V64.8s-.4-13.2 13-13.2h22.4s12.6.2 12.6-12.2V18.8S79 6 54.5 6zm-12.4 7.4c2.3 0 4.1 1.8 4.1 4.1s-1.8 4.1-4.1 4.1-4.1-1.8-4.1-4.1 1.8-4.1 4.1-4.1z'/%3E%3Cpath fill='%23FFD43B' d='M55.5 104c24.1 0 22.5-10.4 22.5-10.4l-.03-10.8H55.1v-3.2h31.8s15.1 1.7 15.1-22.4c0-24.1-13.2-23.2-13.2-23.2h-7.9v11.2s.4 13.2-13 13.2H45.5S32.9 58.2 32.9 70.6v20.6S31 104 55.5 104zm12.4-7.4c-2.3 0-4.1-1.8-4.1-4.1s1.8-4.1 4.1-4.1 4.1 1.8 4.1 4.1-1.8 4.1-4.1 4.1z'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Inter (UI) & JetBrains Mono (kód) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome 6 Free -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- KaTeX (LaTeX) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+
+  <!-- CodeMirror 5 CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css" />
+
+  <!-- Saját CSS -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+  <!-- FÓKUSZÁLT BETÖLTŐ ABLAK -->
+  <div class="runtime-modal-backdrop" id="runtime-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="runtime-modal-title">
+    <div class="runtime-modal-card" id="runtime-modal-card" tabindex="-1">
+      <div class="runtime-icon-ring" id="runtime-icon-ring">
+        <i class="fa-solid fa-circle-notch fa-spin" id="runtime-spinner-icon"></i>
+      </div>
+      <div class="runtime-modal-title" id="runtime-modal-title">Várakozás a futtatókörnyezetre...</div>
+      <div class="runtime-modal-desc" id="runtime-modal-desc">
+        A böngészőben futó Python 3 környezet betöltése folyamatban van. Kérlek várj!
+      </div>
+      <div class="runtime-modal-step" id="runtime-modal-step">
+        <i class="fa-solid fa-microchip"></i>
+        <span id="runtime-modal-step-text">Futtatókörnyezet indítása...</span>
+      </div>
+      <div class="runtime-modal-actions" id="runtime-modal-actions">
+        <button class="btn" id="runtime-modal-close-btn">
+          <i class="fa-solid fa-xmark"></i> Bezárás
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELJES KÉPERNYŐ KILÉPÉS MEGERŐSÍTŐ HTML WARNING ABLAK -->
+  <div class="runtime-modal-backdrop hidden" id="fs-exit-backdrop" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="fs-exit-title">
+    <div class="runtime-modal-card warning-card" id="fs-exit-card" tabindex="-1">
+      <div class="runtime-icon-ring warning-icon-ring">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div class="runtime-modal-title" id="fs-exit-title">Teljes képernyős mód</div>
+      <div class="runtime-modal-desc">
+        Biztosan kilépsz a teljes képernyőből?
+      </div>
+      <div class="warning-modal-buttons">
+        <button type="button" class="btn btn-stay-fs" id="fs-stay-btn">
+          <i class="fa-solid fa-expand"></i>
+          <span>Maradok teljes képernyőn</span>
+        </button>
+        <button type="button" class="btn btn-leave-fs" id="fs-leave-btn">
+          <i class="fa-solid fa-compress"></i>
+          <span>Igen, kilépés</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTEBOOK BEKÜLDÉS MEGERŐSÍTŐ ABLAK -->
+  <div class="runtime-modal-backdrop hidden" id="submit-confirm-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
+    <div class="runtime-modal-card" id="submit-confirm-card" tabindex="-1">
+      <div class="runtime-icon-ring" id="submit-modal-icon-ring">
+        <i class="fa-solid fa-paper-plane"></i>
+      </div>
+      <div class="runtime-modal-title" id="submit-confirm-title">Notebook beküldése</div>
+      <div class="runtime-modal-desc" id="submit-confirm-desc">
+        Biztosan be szeretnéd küldeni a munkafüzetet?
+      </div>
+
+      <div class="submit-summary-box" id="submit-summary-box">
+        <div><strong>Név:</strong> <span id="submit-summary-name">-</span></div>
+        <div><strong>Munkafüzet:</strong> <span id="submit-summary-file">-</span></div>
+      </div>
+
+      <div class="submit-status-msg" id="submit-status-msg"></div>
+
+      <div class="warning-modal-buttons" id="submit-modal-buttons">
+        <button type="button" class="btn" id="submit-cancel-btn">
+          <i class="fa-solid fa-xmark"></i>
+          <span>Mégse</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="submit-confirm-btn">
+          <i class="fa-solid fa-check"></i>
+          <span>Igen, beküldöm</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1. KEZDŐLAP (FÁJLNÉV MEGADÁSA + RÖPDOLGOZAT / TÉMAZÁRÓ / ÓRA)
+       ========================================================= -->
+  <section class="start-screen" id="start-screen">
+    <div class="start-theme-corner">
+      <button class="btn theme-toggle-trigger" type="button" title="Világos / Sötét téma váltása">
+        <i class="fa-solid fa-sun"></i> <span>Világos téma</span>
+      </button>
+    </div>
+
+    <div class="start-card">
+      <div class="start-brand">
+        <div class="logo-badge">
+          <svg viewBox="0 0 110 110" width="28" height="28" aria-hidden="true">
+            <defs>
+              <linearGradient id="pyBlueStart" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#387EB8"/>
+                <stop offset="100%" stop-color="#366994"/>
+              </linearGradient>
+              <linearGradient id="pyYellowStart" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFE873"/>
+                <stop offset="100%" stop-color="#FFC331"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#pyBlueStart)" d="M54.5 6C30.4 6 32 16.4 32 16.4l.03 10.8h22.9v3.2H23.1S8 28.7 8 52.8c0 24.1 13.2 23.2 13.2 23.2h7.9V64.8s-.4-13.2 13-13.2h22.4s12.6.2 12.6-12.2V18.8S79 6 54.5 6zm-12.4 7.4c2.3 0 4.1 1.8 4.1 4.1s-1.8 4.1-4.1 4.1-4.1-1.8-4.1-4.1 1.8-4.1 4.1-4.1z"/>
+            <path fill="url(#pyYellowStart)" d="M55.5 104c24.1 0 22.5-10.4 22.5-10.4l-.03-10.8H55.1v-3.2h31.8s15.1 1.7 15.1-22.4c0-24.1-13.2-23.2-13.2-23.2h-7.9v11.2s.4 13.2-13 13.2H45.5S32.9 58.2 32.9 70.6v20.6S31 104 55.5 104zm12.4-7.4c-2.3 0-4.1-1.8-4.1-4.1s1.8-4.1 4.1-4.1 4.1 1.8 4.1 4.1-1.8 4.1-4.1 4.1z"/>
+          </svg>
+        </div>
+        <h1>KZMK Python Notebook</h1>
+      </div>
+      <p class="start-subtitle">
+        Add meg a megnyitni kívánt munkafüzet nevét!
+      </p>
+
+      <form id="start-form" novalidate>
+        <div class="form-group">
+          <div class="filename-input-group">
+            <span class="input-leading-icon"><i class="fa-solid fa-user"></i></span>
+            <input
+              type="text"
+              id="start-student-name-input"
+              class="filename-input"
+              placeholder="Kitöltő neve"
+              aria-label="Kitöltő neve"
+              autocomplete="name"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="filename-input-group">
+            <span class="input-leading-icon"><i class="fa-solid fa-file-code"></i></span>
+            <input
+              type="text"
+              id="start-filename-input"
+              class="filename-input"
+              placeholder="Notebook fájl neve"
+              aria-label="Notebook fájl neve"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="ext-suffix">.ipynb</span>
+          </div>
+        </div>
+
+        <div class="mode-options-stack">
+          <label class="checkbox-row" for="quiz-mode-checkbox">
+            <input type="checkbox" id="quiz-mode-checkbox" />
+            <div class="checkbox-text-wrap">
+              <span class="checkbox-title">
+                <i class="fa-solid fa-clock icon-quiz"></i>
+                <span>Röpdolgozat</span>
+              </span>
+              <span class="checkbox-desc">15 perc</span>
+            </div>
+          </label>
+
+          <label class="checkbox-row" for="exam-mode-checkbox">
+            <input type="checkbox" id="exam-mode-checkbox" />
+            <div class="checkbox-text-wrap">
+              <span class="checkbox-title">
+                <i class="fa-solid fa-stopwatch icon-exam"></i>
+                <span>Témazáró dolgozat</span>
+              </span>
+              <span class="checkbox-desc">40 perc</span>
+            </div>
+          </label>
+
+          <label class="checkbox-row" for="clock-mode-checkbox">
+            <input type="checkbox" id="clock-mode-checkbox" />
+            <div class="checkbox-text-wrap">
+              <span class="checkbox-title">
+                <i class="fa-regular fa-clock icon-clock"></i>
+                <span>Óra</span>
+              </span>
+              <span class="checkbox-desc">Pontos idő</span>
+            </div>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="start-load-btn">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          <span>Notebook betöltése</span>
+        </button>
+      </form>
+
+      <div class="start-error" id="start-error-msg"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. NOTEBOOK FELÜLET (BETÖLTÉS UTÁN)
+       ========================================================= -->
+  <div class="notebook-app" id="notebook-app">
+    <header>
+      <div class="header-left">
+        <div class="jupyter-brand">
+          <svg viewBox="0 0 110 110" width="26" height="26" aria-hidden="true">
+            <defs>
+              <linearGradient id="pyBlueHeader" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#387EB8"/>
+                <stop offset="100%" stop-color="#366994"/>
+              </linearGradient>
+              <linearGradient id="pyYellowHeader" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFE873"/>
+                <stop offset="100%" stop-color="#FFC331"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#pyBlueHeader)" d="M54.5 6C30.4 6 32 16.4 32 16.4l.03 10.8h22.9v3.2H23.1S8 28.7 8 52.8c0 24.1 13.2 23.2 13.2 23.2h7.9V64.8s-.4-13.2 13-13.2h22.4s12.6.2 12.6-12.2V18.8S79 6 54.5 6zm-12.4 7.4c2.3 0 4.1 1.8 4.1 4.1s-1.8 4.1-4.1 4.1-4.1-1.8-4.1-4.1 1.8-4.1 4.1-4.1z"/>
+            <path fill="url(#pyYellowHeader)" d="M55.5 104c24.1 0 22.5-10.4 22.5-10.4l-.03-10.8H55.1v-3.2h31.8s15.1 1.7 15.1-22.4c0-24.1-13.2-23.2-13.2-23.2h-7.9v11.2s.4 13.2-13 13.2H45.5S32.9 58.2 32.9 70.6v20.6S31 104 55.5 104zm12.4-7.4c-2.3 0-4.1-1.8-4.1-4.1s1.8-4.1 4.1-4.1 4.1 1.8 4.1 4.1-1.8 4.1-4.1 4.1z"/>
+          </svg>
+          <span class="brand-title-text">KZMK Python Notebook</span>
+        </div>
+        <span class="notebook-filename">
+          <i class="fa-solid fa-file-code"></i>
+          <span id="notebook-title">notebook.ipynb</span>
+        </span>
+        <span class="notebook-filename" id="notebook-student-badge">
+          <i class="fa-solid fa-user"></i>
+          <span id="notebook-student-name">-</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <!-- Visszaszámláló / Aktuális óra (csak ikon + óra) -->
+        <div class="exam-timer-badge" id="exam-timer-badge" title="Hátralévő idő">
+          <i class="fa-solid fa-stopwatch" id="exam-timer-icon"></i>
+          <span class="exam-timer-value" id="exam-timer-value">40:00</span>
+        </div>
+
+        <button class="btn" id="undo-btn" type="button" title="Visszavonás (Ctrl+Z)" disabled>
+          <i class="fa-solid fa-rotate-left"></i> <span>Visszavonás</span>
+        </button>
+
+        <button class="btn" id="redo-btn" type="button" title="Újra (Ctrl+Y)" disabled>
+          <i class="fa-solid fa-rotate-right"></i> <span>Újra</span>
+        </button>
+
+        <button class="btn btn-run-all" id="run-all-btn" type="button" title="Összes cella futtatása">
+          <i class="fa-solid fa-forward"></i> <span>Összes futtatása</span>
+        </button>
+
+        <button class="btn" id="clear-outputs-btn" type="button" title="Összes kimenet törlése">
+          <i class="fa-solid fa-trash-can"></i> <span>Kimenetek törlése</span>
+        </button>
+
+        <button class="btn theme-toggle-trigger" type="button" title="Világos / Sötét téma váltása">
+          <i class="fa-solid fa-sun"></i> <span>Világos téma</span>
+        </button>
+
+        <div class="kernel-badge" id="kernel-status">
+          <span class="kernel-dot"></span>
+          <span id="kernel-status-text">Python 3 betöltése...</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="notebook-sheet" id="notebook-container"></div>
+
+      <div class="notebook-submit-bar" id="notebook-submit-bar">
+        <div class="submit-bar-info">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Ha elkészültél a feladatokkal, küldd be a munkafüzetet!</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-submit-notebook" id="open-submit-modal-btn">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Notebook beküldése</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- KaTeX JS -->
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- CodeMirror 5 & Hint Addons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+
+  <!-- Pyodide (böngészős Python WebAssembly értelmező) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+
+  <script>
+    // =========================================================
+    // SEGÉDFÜGGVÉNYEK A PYTHON BEHÚZÁS ÉS KOMMENTEK KEZELÉSÉHEZ
+    // =========================================================
+    function stripPythonComment(line) {
+      let inSingle = false;
+      let inDouble = false;
+      let escaped = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (ch === '\\') {
+          escaped = true;
+          continue;
+        }
+        if (!inDouble && ch === "'") {
+          inSingle = !inSingle;
+        } else if (!inSingle && ch === '"') {
+          inDouble = !inDouble;
+        } else if (!inSingle && !inDouble && ch === '#') {
+          return line.slice(0, i);
+        }
+      }
+      return line;
+    }
+
+    function findMatchingBlockIndent(cm, lineNum, keywordType) {
+      const currentLine = cm.getLine(lineNum) || '';
+      const currentIndent = currentLine.match(/^ */)[0].length;
+      let minIndentSeen = currentIndent;
+      const closedElseIndents = new Set();
+
+      for (let i = lineNum - 1; i >= 0; i--) {
+        const rawLine = cm.getLine(i);
+        const cleaned = stripPythonComment(rawLine).trim();
+        if (!cleaned) continue;
+
+        const ind = rawLine.match(/^ */)[0].length;
+        if (ind > minIndentSeen) {
+          continue;
+        }
+
+        minIndentSeen = ind;
+
+        const isIf = /^if\b/.test(cleaned);
+        const isElif = /^elif\b/.test(cleaned);
+        const isElse = /^else\s*:?$/.test(cleaned);
+        const isLoop = /^(for|while)\b/.test(cleaned);
+
+        if (keywordType === 'elif') {
+          if (isIf || isElif) {
+            if (!closedElseIndents.has(ind)) {
+              return ind;
+            }
+          } else if (isElse) {
+            closedElseIndents.add(ind);
+          } else if (ind < currentIndent) {
+            break;
+          }
+        } else if (keywordType === 'else') {
+          if (isElse) {
+            closedElseIndents.add(ind);
+          } else if (isIf || isElif) {
+            if (!closedElseIndents.has(ind)) {
+              return ind;
+            }
+          } else if (isLoop) {
+            if (!closedElseIndents.has(ind)) {
+              return ind;
+            }
+          } else if (ind < currentIndent && cleaned.endsWith(':')) {
+            break;
+          }
+        }
+      }
+
+      return currentIndent;
+    }
+
+    // =========================================================
+    // EGYEDI PYTHON SZINTAXISPONTOSÍTÁS (SZIVÁRVÁNY ZÁRÓJELEK)
+    // =========================================================
+    CodeMirror.defineMode('python-kzmk', function(config) {
+      const pyMode = CodeMirror.getMode(config, { name: 'python', version: 3 });
+
+      function cloneFstringStack(stack) {
+        return stack.map(item => ({ ...item }));
+      }
+
+      function getBracketTokenClass(state, isOpen) {
+        if (isOpen) {
+          const level = state.bracketDepth % 3;
+          state.bracketDepth++;
+          return 'code-bracket-' + level;
+        }
+        state.bracketDepth = Math.max(0, state.bracketDepth - 1);
+        const level = state.bracketDepth % 3;
+        return 'code-bracket-' + level;
+      }
+
+      function classifyPythonToken(style, current, state) {
+        if (style === 'builtin' && current === 'print' || current === 'input') {
+          return 'builtin print-kw';
+        }
+        if (
+          style === 'keyword' &&
+          (
+            current === 'while' ||
+            current === 'for' ||
+            current === 'if' ||
+            current === 'elif' ||
+            current === 'else' ||
+            current === 'break' ||
+            current === 'continue' ||
+            current === 'pass' ||
+            current === 'return' ||
+            current === 'import' ||
+            current === 'from' ||
+            current === 'as'
+          )
+        ) {
+          return 'keyword loop-kw';
+        }
+        if ((style === 'operator' || style === 'operator word' || style === 'keyword') && (current === 'and' || current === 'or')) {
+          return 'logic-op';
+        }
+        if ((style === 'atom' || style === 'keyword' || style === 'builtin') && (current === 'True' || current === 'False')) {
+          return 'atom bool-atom';
+        }
+        if (
+          style !== 'string' &&
+          style !== 'string-2' &&
+          style !== 'comment' &&
+          (current === '(' || current === '[' || current === '{')
+        ) {
+          return getBracketTokenClass(state, true);
+        }
+        if (
+          style !== 'string' &&
+          style !== 'string-2' &&
+          style !== 'comment' &&
+          (current === ')' || current === ']' || current === '}')
+        ) {
+          return getBracketTokenClass(state, false);
+        }
+        return style;
+      }
+
+      function consumeTripleComment(stream, state) {
+        while (!stream.eol()) {
+          if (stream.peek() === '\\') {
+            stream.next();
+            if (!stream.eol()) stream.next();
+            continue;
+          }
+          if (stream.match(state.tripleCommentQuote)) {
+            state.tripleCommentQuote = null;
+            return 'comment';
+          }
+          stream.next();
+        }
+        return 'comment';
+      }
+
+      function tokenizeNormalPython(stream, state) {
+        // f-string prefix (f"...", F"...", rf"...", fr"...") felismerése, az f a True-val egyező kék legyen
+        if (
+          stream.match(/^[rR]?[fF](?=["'])/) ||
+          stream.match(/^[fF][rR](?=["'])/)
+        ) {
+          state.pendingFStringQuote = true;
+          return 'atom bool-atom';
+        }
+
+        // Több soros kommentek ('''...''' vagy """...""") kezelése
+        const tripleMatch = stream.match(/^[rR]?(?:"""|''')/);
+        if (tripleMatch) {
+          state.tripleCommentQuote = tripleMatch[0].slice(-3);
+          return consumeTripleComment(stream, state);
+        }
+
+        const style = pyMode.token(stream, state.pyState);
+        const current = stream.current();
+        return classifyPythonToken(style, current, state);
+      }
+
+      return {
+        startState: function() {
+          return {
+            pyState: pyMode.startState ? pyMode.startState() : {},
+            fstringStack: [],
+            pendingFStringQuote: false,
+            tripleCommentQuote: null,
+            bracketDepth: 0
+          };
+        },
+        copyState: function(state) {
+          return {
+            pyState: pyMode.copyState ? pyMode.copyState(state.pyState) : { ...state.pyState },
+            fstringStack: cloneFstringStack(state.fstringStack),
+            pendingFStringQuote: state.pendingFStringQuote,
+            tripleCommentQuote: state.tripleCommentQuote,
+            bracketDepth: state.bracketDepth
+          };
+        },
+        token: function(stream, state) {
+          // Aktív több soros komment folytatása a következő sorokban
+          if (state.tripleCommentQuote) {
+            return consumeTripleComment(stream, state);
+          }
+
+          // Közvetlenül az f prefix utáni nyitó idézőjel kezelése
+          if (state.pendingFStringQuote) {
+            state.pendingFStringQuote = false;
+            const quoteMatch =
+              stream.match(/^"""/) ||
+              stream.match(/^'''/) ||
+              stream.match(/^"/) ||
+              stream.match(/^'/);
+
+            if (quoteMatch) {
+              const q = quoteMatch[0];
+              state.fstringStack.push({
+                quote: q,
+                triple: q.length === 3,
+                inExpr: false,
+                braceDepth: 0,
+                parenDepth: 0,
+                inFormatSpec: false
+              });
+              return 'string';
+            }
+          }
+
+          // Aktív f-string belsejének feldolgozása
+          if (state.fstringStack.length > 0) {
+            const top = state.fstringStack[state.fstringStack.length - 1];
+
+            // Nem tripla idézőjeles f-string új sor elején lezáródik (hibatűrés gépelés közben)
+            if (stream.sol() && !top.triple) {
+              if (top.inExpr && top.braceDepth > 0) {
+                state.bracketDepth = Math.max(0, state.bracketDepth - top.braceDepth);
+              }
+              state.fstringStack.pop();
+              return this.token(stream, state);
+            }
+
+            // 1. Az f-string kifejezésrészén ({...}) belül vagyunk
+            if (top.inExpr) {
+              // Formátum-specifikáció (pl. :.2f)
+              if (top.inFormatSpec) {
+                if (stream.peek() === '{') {
+                  stream.next();
+                  top.braceDepth++;
+                  return getBracketTokenClass(state, true);
+                }
+                if (stream.peek() === '}') {
+                  stream.next();
+                  top.braceDepth--;
+                  if (top.braceDepth <= 0) {
+                    top.inExpr = false;
+                    top.braceDepth = 0;
+                    top.parenDepth = 0;
+                    top.inFormatSpec = false;
+                  }
+                  return getBracketTokenClass(state, false);
+                }
+                if (!top.triple && stream.match(top.quote)) {
+                  if (top.braceDepth > 0) {
+                    state.bracketDepth = Math.max(0, state.bracketDepth - top.braceDepth);
+                  }
+                  state.fstringStack.pop();
+                  return 'string';
+                }
+                stream.next();
+                while (
+                  !stream.eol() &&
+                  stream.peek() !== '{' &&
+                  stream.peek() !== '}' &&
+                  (top.triple || !stream.match(top.quote, false))
+                ) {
+                  stream.next();
+                }
+                return 'string';
+              }
+
+              // Kapcsos zárójelek az f-string kifejezésben (a külső f-string { } is beleszámít)
+              if (stream.peek() === '{') {
+                stream.next();
+                top.braceDepth++;
+                return getBracketTokenClass(state, true);
+              }
+              if (stream.peek() === '}') {
+                stream.next();
+                top.braceDepth--;
+                if (top.braceDepth <= 0) {
+                  top.inExpr = false;
+                  top.braceDepth = 0;
+                  top.parenDepth = 0;
+                }
+                return getBracketTokenClass(state, false);
+              }
+
+              // Kerek és szögletes zárójelek az f-string kifejezésen belül
+              if (stream.peek() === '(' || stream.peek() === '[') {
+                stream.next();
+                top.parenDepth++;
+                return getBracketTokenClass(state, true);
+              }
+              if (stream.peek() === ')' || stream.peek() === ']') {
+                stream.next();
+                top.parenDepth = Math.max(0, top.parenDepth - 1);
+                return getBracketTokenClass(state, false);
+              }
+
+              // Formátum specifikáció kezdete (pl. f"{szam:.2f}")
+              if (top.braceDepth === 1 && top.parenDepth === 0 && stream.peek() === ':') {
+                stream.next();
+                top.inFormatSpec = true;
+                return 'string';
+              }
+
+              // Hibatűrés: ha még nem írt záró }-t, de lezárta a string idézőjelét
+              if (!top.triple && top.braceDepth === 1 && top.parenDepth === 0 && stream.match(top.quote)) {
+                state.bracketDepth = Math.max(0, state.bracketDepth - 1);
+                state.fstringStack.pop();
+                return 'string';
+              }
+
+              return tokenizeNormalPython(stream, state);
+            }
+
+            // 2. Az f-string szöveges részén belül vagyunk
+            if (stream.match(top.quote)) {
+              state.fstringStack.pop();
+              return 'string';
+            }
+
+            // Dupla {{ vagy }} menekített karakterként szöveg marad
+            if (stream.match('{{') || stream.match('}}')) {
+              return 'string';
+            }
+
+            // Nyitó { a változók / kifejezések beillesztéséhez (szinttől függő zárójelszínnel)
+            if (stream.peek() === '{') {
+              stream.next();
+              top.inExpr = true;
+              top.braceDepth = 1;
+              top.parenDepth = 0;
+              top.inFormatSpec = false;
+              return getBracketTokenClass(state, true);
+            }
+
+            // Escape szekvencia (pl. \", \', \\, \n)
+            if (stream.peek() === '\\') {
+              stream.next();
+              if (!stream.eol()) {
+                stream.next();
+              }
+              return 'string';
+            }
+
+            // Normál karakterek az f-string szövegében
+            stream.next();
+            while (
+              !stream.eol() &&
+              stream.peek() !== '\\' &&
+              stream.peek() !== '{' &&
+              stream.peek() !== '}' &&
+              !stream.match(top.quote, false)
+            ) {
+              stream.next();
+            }
+            return 'string';
+          }
+
+          // Normál Python kód az f-stringen kívül
+          return tokenizeNormalPython(stream, state);
+        },
+        indent: function(state, textAfter, line) {
+          const trimmedAfter = stripPythonComment(textAfter || '').trim();
+          const curIndent = (line || '').match(/^ */)[0].length;
+          const indentUnit = config.indentUnit || 4;
+
+          if (/^elif\b/.test(trimmedAfter) || /^else\s*:?$/.test(trimmedAfter)) {
+            return Math.max(0, curIndent - indentUnit);
+          }
+          return curIndent;
+        },
+        electricInput: /^\s*(?:elif\b|else\s*:)$/,
+        blockCommentStart: pyMode.blockCommentStart,
+        blockCommentEnd: pyMode.blockCommentEnd,
+        lineComment: pyMode.lineComment,
+        fold: pyMode.fold
+      };
+    });
+
+    let pyodide = null;
+    let isKernelReady = false;
+    let isModalLocked = true;
+    let isNotebookOpened = false;
+    let allowFullscreenExit = false;
+    let isFsWarningOpen = false;
+    let executionCounter = 0;
+    let activeCellId = null;
+    let runningCellId = null;
+    let cancelPendingInput = null;
+    let cells = [];
+    let examTimerInterval = null;
+
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxk3DzQkX2ecCQF16Cij9BwMsU51he4oBdEUK0yOjfDs-3-5PC7qfWVbum8rRJNzzbx/exec';
+
+    let currentStudentName = '';
+    let currentFileName = '';
+    let currentMode = 'none';
+    let originalNotebookMetadata = {};
+    let submissionStatus = 'szabályos';
+    let submissionReason = '-';
+    let isSubmitModalOpen = false;
+    let isSubmitting = false;
+
+    const editors = {};
+    const cellDomRefs = {};
+
+    // =========================================================
+    // TELJES KÉPERNYŐ + ESC WARNING MODÁLIS ABLAK KEZELÉSE
+    // =========================================================
+    const fsExitBackdrop = document.getElementById('fs-exit-backdrop');
+    const fsExitCard = document.getElementById('fs-exit-card');
+    const fsStayBtn = document.getElementById('fs-stay-btn');
+    const fsLeaveBtn = document.getElementById('fs-leave-btn');
+
+    async function enterLockedFullscreen() {
+      allowFullscreenExit = false;
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        }
+      } catch (err) {
+        // Böngésző korlátozás esetén a következő felhasználói kattintáskor aktiválódik
+      }
+
+      try {
+        if (navigator.keyboard && typeof navigator.keyboard.lock === 'function') {
+          await navigator.keyboard.lock(['Escape']);
+        }
+      } catch (err) {
+        // Keyboard Lock csak HTTPS / localhost környezetben támogatott
+      }
+    }
+
+    function openExitFullscreenWarning() {
+      if (isFsWarningOpen || isModalLocked) return;
+      isFsWarningOpen = true;
+      fsExitBackdrop.style.display = 'flex';
+      void fsExitBackdrop.offsetWidth;
+      fsExitBackdrop.classList.remove('hidden');
+      setTimeout(() => {
+        fsStayBtn.focus();
+      }, 20);
+    }
+
+    function closeExitFullscreenWarning() {
+      isFsWarningOpen = false;
+      fsExitBackdrop.classList.add('hidden');
+      setTimeout(() => {
+        if (!isFsWarningOpen) {
+          fsExitBackdrop.style.display = 'none';
+        }
+      }, 250);
+    }
+
+    fsStayBtn.addEventListener('click', async () => {
+      closeExitFullscreenWarning();
+      await enterLockedFullscreen();
+      if (activeCellId && editors[activeCellId]) {
+        editors[activeCellId].focus();
+      }
+    });
+
+    fsLeaveBtn.addEventListener('click', async () => {
+      allowFullscreenExit = true;
+      closeExitFullscreenWarning();
+      try {
+        if (navigator.keyboard && typeof navigator.keyboard.unlock === 'function') {
+          navigator.keyboard.unlock();
+        }
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (err) {}
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (isSubmitModalOpen) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        if (!isSubmitting) closeSubmitConfirmModal();
+        return;
+      }
+      
+      if (e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape' || e.keyCode === 27) {
+        if (isNotebookOpened && !allowFullscreenExit) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          e.stopPropagation();
+          if (!isFsWarningOpen) {
+            openExitFullscreenWarning();
+          }
+        }
+      }
+    }, true);
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement) {
+        if (navigator.keyboard && typeof navigator.keyboard.lock === 'function') {
+          navigator.keyboard.lock(['Escape']).catch(() => {});
+        }
+      } else if (isNotebookOpened && !allowFullscreenExit) {
+        openExitFullscreenWarning();
+      }
+    });
+
+    // =========================================================
+    // BETÖLTŐ MODÁLIS ABLAK FÓKUSZKEZELÉSE
+    // =========================================================
+    const modalBackdrop = document.getElementById('runtime-modal-backdrop');
+    const modalCard = document.getElementById('runtime-modal-card');
+    const modalStepText = document.getElementById('runtime-modal-step-text');
+    const modalTitle = document.getElementById('runtime-modal-title');
+    const modalDesc = document.getElementById('runtime-modal-desc');
+    const modalIconRing = document.getElementById('runtime-icon-ring');
+    const modalActions = document.getElementById('runtime-modal-actions');
+    const modalCloseBtn = document.getElementById('runtime-modal-close-btn');
+
+    modalCard.focus();
+
+    document.addEventListener('focusin', (e) => {
+      if (isModalLocked && !modalCard.contains(e.target)) {
+        e.stopPropagation();
+        modalCard.focus();
+      } else if (isFsWarningOpen && !fsExitCard.contains(e.target)) {
+        e.stopPropagation();
+        fsStayBtn.focus();
+      } else if (isSubmitModalOpen && !submitConfirmCard.contains(e.target)) {
+        e.stopPropagation();
+        submitConfirmCard.focus();
+      }
+    }, true);
+
+    document.addEventListener('keydown', (e) => {
+      if (isModalLocked && e.key === 'Tab') {
+        e.preventDefault();
+        if (modalActions.classList.contains('visible')) {
+          modalCloseBtn.focus();
+        } else {
+          modalCard.focus();
+        }
+      } else if (isFsWarningOpen && e.key === 'Tab') {
+        e.preventDefault();
+        if (document.activeElement === fsStayBtn) {
+          fsLeaveBtn.focus();
+        } else {
+          fsStayBtn.focus();
+        }
+      }
+    }, true);
+
+    function closeRuntimeModal() {
+      isModalLocked = false;
+      modalBackdrop.classList.add('hidden');
+      setTimeout(() => {
+        modalBackdrop.style.display = 'none';
+        const startScreen = document.getElementById('start-screen');
+        if (!startScreen.classList.contains('hidden')) {
+          document.getElementById('start-filename-input').focus();
+        } else {
+          const firstCodeCell = cells.find(c => c.type === 'code');
+          if (firstCodeCell && editors[firstCodeCell.id]) {
+            editors[firstCodeCell.id].focus();
+          }
+        }
+      }, 280);
+    }
+
+    modalCloseBtn.addEventListener('click', closeRuntimeModal);
+
+    // =========================================================
+    // TÉMA VÁLTÁS (ALAPÉRTELMEZETT: SÖTÉT TÉMA)
+    // =========================================================
+    const themeToggleBtns = document.querySelectorAll('.theme-toggle-trigger');
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('jp-notebook-theme', theme);
+      const html = theme === 'dark'
+        ? '<i class="fa-solid fa-sun"></i> <span>Világos téma</span>'
+        : '<i class="fa-solid fa-moon"></i> <span>Sötét téma</span>';
+      themeToggleBtns.forEach(btn => { btn.innerHTML = html; });
+    }
+
+    const savedTheme = localStorage.getItem('jp-notebook-theme') || 'dark';
+    applyTheme(savedTheme);
+
+    themeToggleBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+    });
+
+    // =========================================================
+    // RÖPDOLGOZAT (15P), TÉMAZÁRÓ (40P) ÉS AKTUÁLIS ÓRA KEZELÉSE
+    // =========================================================
+    const quizCheckbox = document.getElementById('quiz-mode-checkbox');
+    const examCheckbox = document.getElementById('exam-mode-checkbox');
+    const clockCheckbox = document.getElementById('clock-mode-checkbox');
+
+    const modeCheckboxes = [quizCheckbox, examCheckbox, clockCheckbox];
+    modeCheckboxes.forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) {
+          modeCheckboxes.forEach((other) => {
+            if (other !== cb) other.checked = false;
+          });
+        }
+      });
+    });
+
+    function formatRemainingTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+function startCountdown(durationSeconds) {
+      const badge = document.getElementById('exam-timer-badge');
+      const iconEl = document.getElementById('exam-timer-icon');
+      const valueEl = document.getElementById('exam-timer-value');
+
+      if (examTimerInterval) clearInterval(examTimerInterval);
+
+      let remaining = durationSeconds;
+      const warningThreshold = Math.min(300, Math.floor(durationSeconds * 0.2));
+
+      badge.title = 'Hátralévő idő';
+      iconEl.className = 'fa-solid fa-stopwatch';
+      badge.classList.remove('warning', 'expired');
+      badge.classList.add('visible');
+      valueEl.textContent = formatRemainingTime(remaining);
+
+      examTimerInterval = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearInterval(examTimerInterval);
+          examTimerInterval = null;
+          iconEl.className = 'fa-solid fa-hourglass-end';
+          valueEl.textContent = 'Lejárt az idő!';
+          badge.classList.remove('warning');
+          badge.classList.add('expired');
+          return;
+        }
+
+        valueEl.textContent = formatRemainingTime(remaining);
+        if (remaining <= warningThreshold) {
+          badge.classList.add('warning');
+        }
+      }, 1000);
+    }
+
+    function startLiveClock() {
+      const badge = document.getElementById('exam-timer-badge');
+      const iconEl = document.getElementById('exam-timer-icon');
+      const valueEl = document.getElementById('exam-timer-value');
+
+      if (examTimerInterval) clearInterval(examTimerInterval);
+
+      badge.title = 'Aktuális idő';
+      iconEl.className = 'fa-regular fa-clock';
+      badge.classList.remove('warning', 'expired');
+      badge.classList.add('visible');
+
+      valueEl.innerHTML = '<span id="live-clock-hh">--</span><span class="clock-colon" id="live-clock-colon">:</span><span id="live-clock-mm">--</span>';
+      const hhEl = document.getElementById('live-clock-hh');
+      const mmEl = document.getElementById('live-clock-mm');
+      const colonEl = document.getElementById('live-clock-colon');
+
+      const updateClock = () => {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const sec = now.getSeconds();
+
+        if (hhEl.textContent !== hh) hhEl.textContent = hh;
+        if (mmEl.textContent !== mm) mmEl.textContent = mm;
+
+        if (sec % 2 === 1) {
+          colonEl.classList.add('hidden-tick');
+        } else {
+          colonEl.classList.remove('hidden-tick');
+        }
+      };
+
+      updateClock();
+      examTimerInterval = setInterval(updateClock, 250);
+    }
+
+    // =========================================================
+    // AI NÉLKÜLI KÓDKIEGÉSZÍTÉS (AUTOCOMPLETE)
+    // =========================================================
+    const PYTHON_BASE_HINTS = [
+      { text: 'print', type: 'builtin' },
+      { text: 'input', type: 'builtin' },
+      { text: 'len', type: 'builtin' },
+      { text: 'range', type: 'builtin' },
+      { text: 'int', type: 'type' },
+      { text: 'str', type: 'type' },
+      { text: 'float', type: 'type' },
+      { text: 'bool', type: 'type' },
+      { text: 'list', type: 'type' },
+      { text: 'dict', type: 'type' },
+      { text: 'set', type: 'type' },
+      { text: 'tuple', type: 'type' },
+      { text: 'type', type: 'builtin' },
+      { text: 'sum', type: 'builtin' },
+      { text: 'min', type: 'builtin' },
+      { text: 'max', type: 'builtin' },
+      { text: 'abs', type: 'builtin' },
+      { text: 'round', type: 'builtin' },
+      { text: 'sorted', type: 'builtin' },
+      { text: 'enumerate', type: 'builtin' },
+      { text: 'zip', type: 'builtin' },
+      { text: 'import', type: 'keyword' },
+      { text: 'from', type: 'keyword' },
+      { text: 'as', type: 'keyword' },
+      { text: 'def', type: 'keyword' },
+      { text: 'return', type: 'keyword' },
+      { text: 'if', type: 'keyword' },
+      { text: 'elif', type: 'keyword' },
+      { text: 'else', type: 'keyword' },
+      { text: 'for', type: 'keyword' },
+      { text: 'while', type: 'keyword' },
+      { text: 'break', type: 'keyword' },
+      { text: 'continue', type: 'keyword' },
+      { text: 'in', type: 'keyword' },
+      { text: 'and', type: 'keyword' },
+      { text: 'or', type: 'keyword' },
+      { text: 'not', type: 'keyword' },
+      { text: 'True', type: 'const' },
+      { text: 'False', type: 'const' },
+      { text: 'None', type: 'const' },
+      { text: 'random', type: 'module' }
+    ];
+
+    const TYPE_METHODS = {
+      str: ['upper', 'lower', 'capitalize', 'title', 'strip', 'lstrip', 'rstrip', 'split', 'join', 'replace', 'find', 'startswith', 'endswith', 'count', 'isdigit', 'isalpha', 'isupper', 'islower', 'format'],
+      list: ['append', 'extend', 'insert', 'remove', 'pop', 'clear', 'index', 'count', 'sort', 'reverse', 'copy'],
+      dict: ['get', 'keys', 'values', 'items', 'update', 'pop', 'clear', 'copy', 'setdefault'],
+      random: ['randint', 'random', 'choice', 'choices', 'shuffle', 'sample', 'randrange', 'uniform']
+    };
+
+    function pythonHintProvider(cm) {
+      const cursor = cm.getCursor();
+      const tokenType = cm.getTokenTypeAt(cursor);
+      if (tokenType && tokenType.includes('comment')) {
+        return null;
+      }
+      const line = cm.getLine(cursor.line);
+      const beforeCursor = line.slice(0, cursor.ch);
+
+      const dotMatch = beforeCursor.match(/([a-zA-Z_][a-zA-Z0-9_]*|["'][^"']*["']|\[[^\]]*\]|\{[^\}]*\})\.([a-zA-Z0-9_]*)$/);
+      if (dotMatch) {
+        const targetExpr = dotMatch[1];
+        const prefix = dotMatch[2] || '';
+        const from = CodeMirror.Pos(cursor.line, cursor.ch - prefix.length);
+        const to = cursor;
+        let suggestions = [];
+
+        if (isKernelReady && pyodide) {
+          try {
+            const safeExpr = JSON.stringify(targetExpr);
+            const rawJson = pyodide.runPython(`
+import json as _json
+def _jp_attrs(expr):
+    try:
+        obj = eval(expr)
+        out = []
+        for name in dir(obj):
+            if not name.startswith('_'):
+                try:
+                    kind = 'method' if callable(getattr(obj, name)) else 'attr'
+                except Exception:
+                    kind = 'attr'
+                out.append({'text': name, 'type': kind})
+        return _json.dumps(out)
+    except Exception:
+        return '[]'
+_jp_attrs(${safeExpr})
+`);
+            suggestions = JSON.parse(rawJson);
+          } catch (e) {
+            suggestions = [];
+          }
+        }
+
+        if (suggestions.length === 0) {
+          let inferred = null;
+          if (/^["']/.test(targetExpr)) inferred = 'str';
+          else if (/^\[/.test(targetExpr)) inferred = 'list';
+          else if (/^\{/.test(targetExpr)) inferred = 'dict';
+          else if (targetExpr === 'random') inferred = 'random';
+          else {
+            const assignRegex = new RegExp(`\\b${targetExpr}\\s*=\\s*(["'\\[\\{])`);
+            const m = cm.getValue().match(assignRegex);
+            if (m) {
+              if (m[1] === '"' || m[1] === "'") inferred = 'str';
+              else if (m[1] === '[') inferred = 'list';
+              else if (m[1] === '{') inferred = 'dict';
+            }
+          }
+          if (inferred && TYPE_METHODS[inferred]) {
+            suggestions = TYPE_METHODS[inferred].map(m => ({ text: m, type: 'method' }));
+          }
+        }
+
+        const filtered = suggestions
+          .filter(item => item.text.toLowerCase().startsWith(prefix.toLowerCase()))
+          .map(item => ({
+            text: item.text,
+            render: (el) => {
+              const nameEl = document.createElement('span');
+              nameEl.textContent = item.text;
+              const typeEl = document.createElement('span');
+              typeEl.className = 'hint-meta';
+              typeEl.textContent = item.type;
+              el.appendChild(nameEl);
+              el.appendChild(typeEl);
+            }
+          }));
+
+        return filtered.length > 0 ? { list: filtered, from, to } : null;
+      }
+
+      const wordMatch = beforeCursor.match(/([a-zA-Z_][a-zA-Z0-9_]*)$/);
+      if (wordMatch) {
+        const prefix = wordMatch[1];
+        const from = CodeMirror.Pos(cursor.line, cursor.ch - prefix.length);
+        const to = cursor;
+        const map = new Map();
+        PYTHON_BASE_HINTS.forEach(h => map.set(h.text, h));
+
+        if (isKernelReady && pyodide) {
+          try {
+            const globalsJson = pyodide.runPython(`
+import json as _json
+_json.dumps([
+    {'text': k, 'type': type(v).__name__}
+    for k, v in globals().items()
+    if not k.startswith('_') and k not in ('In', 'Out', 'exit', 'quit', 'open', 'sys', 'builtins', 'ast', 'time', 'asyncio')
+])
+`);
+            JSON.parse(globalsJson).forEach(item => map.set(item.text, item));
+          } catch (e) {}
+        }
+
+        const filtered = Array.from(map.values())
+          .filter(item => item.text.toLowerCase().startsWith(prefix.toLowerCase()) && item.text !== prefix)
+          .sort((a, b) => a.text.localeCompare(b.text))
+          .map(item => ({
+            text: item.text,
+            render: (el) => {
+              const nameEl = document.createElement('span');
+              nameEl.textContent = item.text;
+              const typeEl = document.createElement('span');
+              typeEl.className = 'hint-meta';
+              typeEl.textContent = item.type;
+              el.appendChild(nameEl);
+              el.appendChild(typeEl);
+            }
+          }));
+
+        return filtered.length > 0 ? { list: filtered, from, to } : null;
+      }
+
+      return null;
+    }
+
+    // =========================================================
+    // PYODIDE PYTHON KERNEL, INPUT() ÉS VÉGTELEN CIKLUS VÉDELEM
+    // =========================================================
+    function requestStopRunningCell() {
+      if (!runningCellId || !pyodide) return;
+      pyodide.globals.set('_jp_cancel_requested', true);
+      if (typeof cancelPendingInput === 'function') {
+        cancelPendingInput();
+      }
+    }
+
+    async function initPyodideRuntime() {
+      const badge = document.getElementById('kernel-status');
+      const statusText = document.getElementById('kernel-status-text');
+
+      try {
+        modalStepText.textContent = 'Python 3 futtatókörnyezet betöltése és indítása...';
+        pyodide = await loadPyodide();
+
+        modalStepText.textContent = 'Interaktív kimenet és ciklusvédelem előkészítése...';
+        await pyodide.runPythonAsync(`
+import sys
+import ast
+import time
+import asyncio
+
+_jp_cancel_requested = False
+_jp_start_time = 0.0
+_jp_paused_duration = 0.0
+_jp_tick_count = 0
+_JP_MAX_ACTIVE_SECONDS = 10.0
+
+class _JupyterStream:
+    def __init__(self, cb):
+        self.cb = cb
+    def write(self, text):
+        if text:
+            self.cb(str(text))
+    def flush(self):
+        pass
+
+def _jp_sync_guard():
+    global _jp_tick_count
+    _jp_tick_count += 1
+    if _jp_cancel_requested:
+        raise KeyboardInterrupt("A futtatást a felhasználó megszakította.")
+    if _jp_tick_count & 1023 == 0:
+        active_elapsed = time.monotonic() - _jp_start_time - _jp_paused_duration
+        if active_elapsed > _JP_MAX_ACTIVE_SECONDS:
+            raise TimeoutError(
+                f"Időtúllépés ({int(_JP_MAX_ACTIVE_SECONDS)} mp): lehetséges végtelen ciklus megszakítva!"
+            )
+
+async def _jp_async_guard():
+    global _jp_tick_count
+    _jp_tick_count += 1
+    if _jp_cancel_requested:
+        raise KeyboardInterrupt("A futtatást a felhasználó megszakította.")
+    if _jp_tick_count % 2000 == 0:
+        active_elapsed = time.monotonic() - _jp_start_time - _jp_paused_duration
+        if active_elapsed > _JP_MAX_ACTIVE_SECONDS:
+            raise TimeoutError(
+                f"Időtúllépés ({int(_JP_MAX_ACTIVE_SECONDS)} mp): lehetséges végtelen ciklus megszakítva!"
+            )
+        await asyncio.sleep(0)
+
+async def _jp_async_input(prompt=""):
+    global _jp_paused_duration
+    if _jp_cancel_requested:
+        raise KeyboardInterrupt("A futtatást a felhasználó megszakította.")
+    if prompt:
+        sys.stdout.write(str(prompt))
+    t0 = time.monotonic()
+    try:
+        return await _js_request_input(str(prompt))
+    finally:
+        _jp_paused_duration += (time.monotonic() - t0)
+
+class _CellSafetyTransformer(ast.NodeTransformer):
+    def __init__(self):
+        super().__init__()
+        self.is_async = True
+
+    def visit_FunctionDef(self, node):
+        prev = self.is_async
+        self.is_async = False
+        self.generic_visit(node)
+        self.is_async = prev
+        return node
+
+    def visit_AsyncFunctionDef(self, node):
+        prev = self.is_async
+        self.is_async = True
+        self.generic_visit(node)
+        self.is_async = prev
+        return node
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if self.is_async and isinstance(node.func, ast.Name) and node.func.id == 'input':
+            return ast.Await(value=ast.Call(
+                func=ast.Name(id='_jp_async_input', ctx=ast.Load()),
+                args=node.args,
+                keywords=node.keywords
+            ))
+        return node
+
+    def _make_guard_stmt(self):
+        if self.is_async:
+            return ast.Expr(value=ast.Await(value=ast.Call(
+                func=ast.Name(id='_jp_async_guard', ctx=ast.Load()),
+                args=[],
+                keywords=[]
+            )))
+        return ast.Expr(value=ast.Call(
+            func=ast.Name(id='_jp_sync_guard', ctx=ast.Load()),
+            args=[],
+            keywords=[]
+        ))
+
+    def visit_While(self, node):
+        self.generic_visit(node)
+        node.body.insert(0, self._make_guard_stmt())
+        return node
+
+    def visit_For(self, node):
+        self.generic_visit(node)
+        node.body.insert(0, self._make_guard_stmt())
+        return node
+
+def _prepare_cell(source_code):
+    tree = ast.parse(source_code, mode='exec')
+    tree = _CellSafetyTransformer().visit(tree)
+    ast.fix_missing_locations(tree)
+
+    if tree.body and isinstance(tree.body[-1], ast.Expr):
+        last_expr = tree.body[-1].value
+        is_print = isinstance(last_expr, ast.Call) and isinstance(last_expr.func, ast.Name) and last_expr.func.id == 'print'
+        if not is_print:
+            assign = ast.Assign(targets=[ast.Name(id='__last_val__', ctx=ast.Store())], value=last_expr)
+            if_stmt = ast.If(
+                test=ast.Compare(left=ast.Name(id='__last_val__', ctx=ast.Load()), ops=[ast.IsNot()], comparators=[ast.Constant(value=None)]),
+                body=[ast.Expr(value=ast.Call(func=ast.Name(id='print', ctx=ast.Load()), args=[ast.Call(func=ast.Name(id='repr', ctx=ast.Load()), args=[ast.Name(id='__last_val__', ctx=ast.Load())], keywords=[])], keywords=[]))],
+                orelse=[]
+            )
+            tree.body[-1] = assign
+            tree.body.append(if_stmt)
+            ast.fix_missing_locations(tree)
+
+    func_def = ast.AsyncFunctionDef(
+        name='__jp_cell_runner__',
+        args=ast.arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[]),
+        body=tree.body + [
+            ast.Expr(value=ast.Call(
+                func=ast.Attribute(value=ast.Call(func=ast.Name(id='globals', ctx=ast.Load()), args=[], keywords=[]), attr='update', ctx=ast.Load()),
+                args=[ast.Call(func=ast.Name(id='locals', ctx=ast.Load()), args=[], keywords=[])],
+                keywords=[]
+            ))
+        ],
+        decorator_list=[]
+    )
+    module = ast.Module(body=[func_def], type_ignores=[])
+    ast.fix_missing_locations(module)
+    return compile(module, '<cell>', 'exec')
+`);
+
+        isKernelReady = true;
+        badge.classList.add('ready');
+        statusText.textContent = 'Python 3 | OK';
+        modalStepText.textContent = 'Futtatókörnyezet betöltve!';
+        closeRuntimeModal();
+      } catch (err) {
+        statusText.textContent = 'Kernel hiba';
+        modalIconRing.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red);"></i>';
+        modalTitle.textContent = 'Hiba a futtatókörnyezet betöltésekor';
+        modalDesc.textContent = String(err.message || err);
+        modalStepText.textContent = 'Sikertelen indítás';
+        modalActions.classList.add('visible');
+        modalCloseBtn.focus();
+        console.error(err);
+      }
+    }
+
+    async function runCodeCell(cellId) {
+      if (!isKernelReady) return;
+      if (runningCellId !== null) {
+        if (runningCellId === cellId) {
+          requestStopRunningCell();
+        }
+        return;
+      }
+
+      const cell = cells.find(c => c.id === cellId);
+      const editor = editors[cellId];
+      const refs = cellDomRefs[cellId];
+      if (!cell || !editor || !refs) return;
+
+      const code = editor.getValue();
+      const badge = document.getElementById('kernel-status');
+      const statusText = document.getElementById('kernel-status-text');
+
+      runningCellId = cellId;
+      badge.classList.add('busy');
+      statusText.textContent = 'Python 3 | Futás...';
+      refs.runBtn.classList.add('running');
+      refs.runBtn.title = 'Futtatás megállítása';
+      refs.runBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+      refs.clearOutBtn.disabled = true;
+      refs.promptEl.textContent = '[*]';
+      refs.outputEl.innerHTML = '';
+      cell.outputs = [];
+      const stdoutChunks = [];
+      refs.outputRow.classList.add('has-output');
+
+      let currentLineDiv = null;
+
+      const appendOutput = (text) => {
+        stdoutChunks.push(text);
+        const parts = text.split('\n');
+        parts.forEach((part, idx) => {
+          if (idx > 0) currentLineDiv = null;
+          if (part.length > 0) {
+            if (!currentLineDiv) {
+              currentLineDiv = document.createElement('div');
+              currentLineDiv.className = 'output-line';
+              refs.outputEl.appendChild(currentLineDiv);
+            }
+            currentLineDiv.appendChild(document.createTextNode(part));
+          } else if (idx > 0 && idx < parts.length - 1) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'output-line';
+            emptyDiv.textContent = ' ';
+            refs.outputEl.appendChild(emptyDiv);
+          }
+        });
+      };
+
+      pyodide.globals.set('_js_request_input', () => {
+        return new Promise((resolve, reject) => {
+          if (!currentLineDiv) {
+            currentLineDiv = document.createElement('div');
+            currentLineDiv.className = 'output-line';
+            refs.outputEl.appendChild(currentLineDiv);
+          }
+
+          const wrap = document.createElement('span');
+          wrap.className = 'inline-input-wrap';
+
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'inline-input-box';
+          inp.placeholder = '';
+
+          wrap.appendChild(inp);
+          currentLineDiv.appendChild(wrap);
+          inp.focus();
+
+          cancelPendingInput = () => {
+            cancelPendingInput = null;
+            wrap.remove();
+            reject(new Error('KeyboardInterrupt: A futtatást a felhasználó megszakította.'));
+          };
+
+          const inputKeyHandler = (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              cancelPendingInput = null;
+              const val = inp.value;
+              stdoutChunks.push(val + '\n');
+              const doneSpan = document.createElement('span');
+              doneSpan.className = 'submitted-input';
+              doneSpan.textContent = val;
+              wrap.replaceWith(doneSpan);
+              currentLineDiv = null;
+              resolve(val);
+            }
+          };
+          inp.addEventListener('keydown', inputKeyHandler);
+        });
+      });
+
+      pyodide.globals.set('_js_stdout_cb', appendOutput);
+
+      try {
+        await pyodide.runPythonAsync(`
+sys.stdout = _JupyterStream(_js_stdout_cb)
+sys.stderr = _JupyterStream(_js_stdout_cb)
+_jp_cancel_requested = False
+_jp_start_time = time.monotonic()
+_jp_paused_duration = 0.0
+_jp_tick_count = 0
+`);
+
+        if (code.trim().length > 0) {
+          pyodide.globals.set('__raw_cell_code__', code);
+          await pyodide.runPythonAsync(`
+_compiled = _prepare_cell(__raw_cell_code__)
+exec(_compiled, globals())
+await __jp_cell_runner__()
+`);
+        }
+
+        executionCounter++;
+        cell.executionCount = executionCounter;
+        if (stdoutChunks.length > 0) {
+          cell.outputs.push({
+            output_type: 'stream',
+            name: 'stdout',
+            text: textToSourceLines(stdoutChunks.join(''))
+          });
+        }
+        refs.promptEl.textContent = `[${executionCounter}]`;
+
+        if (refs.outputEl.innerHTML.trim() === '') {
+          refs.outputRow.classList.remove('has-output');
+        }
+      } catch (err) {
+        const errBox = document.createElement('div');
+        errBox.className = 'output-error';
+        errBox.textContent = String(err.message || err)
+          .replace(/File "<exec>", line \d+, in <module>\n/g, '')
+          .replace(/File "<cell>", line \d+, in __jp_cell_runner__\n/g, '');
+        const cleanErr = errBox.textContent;
+        if (stdoutChunks.length > 0) {
+          cell.outputs.push({
+            output_type: 'stream',
+            name: 'stdout',
+            text: textToSourceLines(stdoutChunks.join(''))
+          });
+        }
+        cell.outputs.push({
+          output_type: 'stream',
+          name: 'stderr',
+          text: textToSourceLines(cleanErr)
+        });
+        refs.outputEl.appendChild(errBox);
+        refs.promptEl.textContent = '[!]';
+      } finally {
+        cancelPendingInput = null;
+        runningCellId = null;
+        refs.clearOutBtn.disabled = false;
+        refs.runBtn.classList.remove('running');
+        refs.runBtn.title = 'Futtatás (Shift + Enter)';
+        refs.runBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        badge.classList.remove('busy');
+        statusText.textContent = 'Python 3 | OK';
+      }
+    }
+
+    // =========================================================
+    // MARKDOWN + DŐLT (*...*) + LATEX (KATEX) RENDERELŐ
+    // =========================================================
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderMarkdown(md) {
+      const fencedPlaceholders = [];
+      const codePlaceholders = [];
+      const mathPlaceholders = [];
+
+      // 1. Több soros kódrészek (``` ... ```) kiemelése még minden más feldolgozás előtt
+      let text = md.replace(/(^|\r?\n) {0,3}```([^\n`]*)\r?\n([\s\S]*?)(?:^|\r?\n) {0,3}```[ \t]*(?=\r?\n|$)/g, (_, leadingNewline, lang, codeContent) => {
+        const id = fencedPlaceholders.length;
+        const cleanLang = (lang || '').trim();
+        const langAttr = cleanLang ? ` class="language-${escapeHtml(cleanLang)}"` : '';
+        const langBadge = cleanLang ? `<div class="md-code-lang">${escapeHtml(cleanLang)}</div>` : '';
+        fencedPlaceholders.push(
+          `<div class="md-code-block">${langBadge}<pre><code${langAttr}>${escapeHtml(codeContent)}</code></pre></div>`
+        );
+        return `${leadingNewline}\x00FENCED_${id}\x00`;
+      });
+
+      // 2. Soron belüli kód (`...`)
+      text = text.replace(/`([^`\n]+)`/g, (_, codeContent) => {
+        const id = codePlaceholders.length;
+        codePlaceholders.push(`<code>${escapeHtml(codeContent)}</code>`);
+        return `\x00CODE_${id}\x00`;
+      });
+
+      // 3. Blokk és soron belüli LaTeX képletek
+      text = text.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, d1, d2) => {
+        const tex = (d1 !== undefined ? d1 : d2).trim();
+        const id = mathPlaceholders.length;
+        mathPlaceholders.push({ tex, displayMode: true });
+        return `\x00MATH_${id}\x00`;
+      });
+
+      text = text.replace(/(?<!\\)\$([^\s$](?:[^$\n]*?[^\s$])?|[^\s$])(?<!\\)\$|\\\(([\s\S]+?)\\\)/g, (_, m1, m2) => {
+        const tex = (m1 !== undefined ? m1 : m2).trim();
+        const id = mathPlaceholders.length;
+        mathPlaceholders.push({ tex, displayMode: false });
+        return `\x00MATH_${id}\x00`;
+      });
+
+      // 4. HTML karakterek menekítése és soron belüli formázások (félkövér, dőlt)
+      text = escapeHtml(text);
+
+      text = text.replace(/\*\*\*([^\s*](?:[^*]*?[^\s*])?|[^\s*])\*\*\*/g, '<strong><em>$1</em></strong>');
+      text = text.replace(/\*\*([^\s*](?:[^*]*?[^\s*])?|[^\s*])\*\*/g, '<strong>$1</strong>');
+      text = text.replace(/\*([^\s*](?:[^*\n]*?[^\s*])?|[^\s*])\*/g, '<em>$1</em>');
+
+      // 5. Blokk elemek (címsorok, elválasztóvonal, idézetek, többszintű listák, kódrészek)
+      function renderBlockLines(lines) {
+        const htmlLines = [];
+        const listStack = []; // { indent, tag: 'ul' | 'ol', hasOpenLi }
+
+        const isBlockStart = (raw, trim) =>
+          trim.length === 0 ||
+          /^\x00FENCED_\d+\x00$/.test(trim) ||
+          /^\s*&gt;(?:\s|$)/.test(raw) ||
+          /^#{1,5}\s+/.test(trim) ||
+          /^-{3,}$/.test(trim) ||
+          /^[\t ]*[-*+]\s+/.test(raw) ||
+          /^[\t ]*\d+[.)]\s+/.test(raw);
+
+        function closeAllLists() {
+          while (listStack.length > 0) {
+            const closed = listStack.pop();
+            if (closed.hasOpenLi) htmlLines.push('</li>');
+            htmlLines.push(`</${closed.tag}>`);
+          }
+        }
+
+        function appendListItem(indent, tag, content) {
+          if (listStack.length === 0) {
+            listStack.push({ indent, tag, hasOpenLi: true });
+            htmlLines.push(`<${tag}><li>${content}`);
+            return;
+          }
+
+          let top = listStack[listStack.length - 1];
+
+          if (indent > top.indent) {
+            listStack.push({ indent, tag, hasOpenLi: true });
+            htmlLines.push(`<${tag}><li>${content}`);
+          } else if (indent < top.indent) {
+            while (listStack.length > 0 && indent < listStack[listStack.length - 1].indent) {
+              const closed = listStack.pop();
+              if (closed.hasOpenLi) htmlLines.push('</li>');
+              htmlLines.push(`</${closed.tag}>`);
+            }
+
+            top = listStack[listStack.length - 1];
+            if (!top) {
+              listStack.push({ indent, tag, hasOpenLi: true });
+              htmlLines.push(`<${tag}><li>${content}`);
+            } else if (top.tag === tag) {
+              if (top.hasOpenLi) htmlLines.push('</li>');
+              htmlLines.push(`<li>${content}`);
+              top.hasOpenLi = true;
+            } else {
+              const closed = listStack.pop();
+              if (closed.hasOpenLi) htmlLines.push('</li>');
+              htmlLines.push(`</${closed.tag}>`);
+              listStack.push({ indent, tag, hasOpenLi: true });
+              htmlLines.push(`<${tag}><li>${content}`);
+            }
+          } else {
+            if (top.tag === tag) {
+              if (top.hasOpenLi) htmlLines.push('</li>');
+              htmlLines.push(`<li>${content}`);
+              top.hasOpenLi = true;
+            } else {
+              const closed = listStack.pop();
+              if (closed.hasOpenLi) htmlLines.push('</li>');
+              htmlLines.push(`</${closed.tag}>`);
+              listStack.push({ indent, tag, hasOpenLi: true });
+              htmlLines.push(`<${tag}><li>${content}`);
+            }
+          }
+        }
+
+        let i = 0;
+        while (i < lines.length) {
+          const rawLine = lines[i];
+          const trimmed = rawLine.trim();
+
+          // Több soros kódblokk helyőrzője
+          if (/^\x00FENCED_\d+\x00$/.test(trimmed)) {
+            closeAllLists();
+            htmlLines.push(trimmed);
+            i++;
+            continue;
+          }
+
+          // Idézet blokk (> ...)
+          if (/^\s*&gt;(?:\s|$)/.test(rawLine)) {
+            closeAllLists();
+            const quoteInnerLines = [];
+            while (i < lines.length && /^\s*&gt;(?:\s|$)/.test(lines[i])) {
+              quoteInnerLines.push(lines[i].replace(/^\s*&gt;\s?/, ''));
+              i++;
+            }
+            htmlLines.push(`<blockquote>${renderBlockLines(quoteInnerLines)}</blockquote>`);
+            continue;
+          }
+
+          // Címsorok 1–5. szintig (# ... #####)
+          const headingMatch = trimmed.match(/^(#{1,5})\s+(.*)$/);
+          if (headingMatch) {
+            closeAllLists();
+            const level = headingMatch[1].length;
+            const headingContent = headingMatch[2].replace(/\\[ \t]*$/, '<br>');
+            htmlLines.push(`<h${level}>${headingContent}</h${level}>`);
+            i++;
+            continue;
+          }
+
+          // Vízszintes elválasztóvonal (---)
+          if (/^-{3,}$/.test(trimmed)) {
+            closeAllLists();
+            htmlLines.push('<hr>');
+            i++;
+            continue;
+          }
+
+          // Felsorolás (-, *, +) vagy számozott lista (1., 2., ...) bármilyen behúzási szinten
+          const ulMatch = rawLine.match(/^([\t ]*)[-*+]\s+(.*)$/);
+          const olMatch = rawLine.match(/^([\t ]*)\d+[.)]\s+(.*)$/);
+          if (ulMatch || olMatch) {
+            const match = ulMatch || olMatch;
+            const indent = match[1].replace(/\t/g, '    ').length;
+            const tag = ulMatch ? 'ul' : 'ol';
+            let itemContent = match[2];
+
+            while (/\\[ \t]*$/.test(itemContent) && i + 1 < lines.length) {
+              const nextRaw = lines[i + 1];
+              const nextTrimmed = nextRaw.trim();
+              if (isBlockStart(nextRaw, nextTrimmed)) break;
+              itemContent = itemContent.replace(/\\[ \t]*$/, '<br>') + nextTrimmed;
+              i++;
+            }
+            itemContent = itemContent.replace(/\\[ \t]*$/, '<br>');
+
+            appendListItem(indent, tag, itemContent);
+            i++;
+            continue;
+          }
+
+          // Normál bekezdés (a sor végi \ jel sortörést ad és összefűzi a sorokat)
+          closeAllLists();
+          if (trimmed.length > 0) {
+            let paraContent = rawLine;
+            while (/\\[ \t]*$/.test(paraContent) && i + 1 < lines.length) {
+              const nextRaw = lines[i + 1];
+              const nextTrimmed = nextRaw.trim();
+              if (isBlockStart(nextRaw, nextTrimmed)) break;
+              paraContent = paraContent.replace(/\\[ \t]*$/, '<br>') + nextRaw;
+              i++;
+            }
+            paraContent = paraContent.replace(/\\[ \t]*$/, '<br>');
+            htmlLines.push(`<p>${paraContent}</p>`);
+          }
+          i++;
+        }
+
+        closeAllLists();
+        return htmlLines.join('');
+      }
+
+      let finalHtml = renderBlockLines(text.split(/\r?\n/));
+
+      // 6. Helyőrzők visszaállítása
+      finalHtml = finalHtml.replace(/\x00MATH_(\d+)\x00/g, (_, idxStr) => {
+        const item = mathPlaceholders[Number(idxStr)];
+        if (!item) return '';
+        if (typeof katex !== 'undefined') {
+          try {
+            return katex.renderToString(item.tex, {
+              displayMode: item.displayMode,
+              throwOnError: false
+            });
+          } catch (e) {
+            return escapeHtml(item.tex);
+          }
+        }
+        return escapeHtml(item.tex);
+      });
+
+      finalHtml = finalHtml.replace(/\x00CODE_(\d+)\x00/g, (_, idxStr) => {
+        return codePlaceholders[Number(idxStr)] || '';
+      });
+
+      finalHtml = finalHtml.replace(/\x00FENCED_(\d+)\x00/g, (_, idxStr) => {
+        return fencedPlaceholders[Number(idxStr)] || '';
+      });
+
+      return finalHtml;
+    }
+
+    // =========================================================
+    // NOTEBOOK PARSE ÉS RENDERELÉS (RÖGZÍTETT CELLÁK)
+    // =========================================================
+    function parseIpynb(ipynbJson) {
+      const rawCells = ipynbJson.cells || [];
+      return rawCells.map((c, index) => {
+        const sourceText = Array.isArray(c.source) ? c.source.join('') : (c.source || '');
+        return {
+          id: c.id || `jp-cell-${index}`,
+          type: c.cell_type === 'code' ? 'code' : 'markdown',
+          content: sourceText,
+          metadata: c.metadata || {},
+          executionCount: typeof c.execution_count === 'number' ? c.execution_count : null,
+          outputs: Array.isArray(c.outputs) ? c.outputs : []
+        };
+      });
+    }
+
+    function textToSourceLines(text) {
+      if (!text) return [];
+      const lines = String(text).split('\n');
+      return lines.map((line, idx) => (idx < lines.length - 1 ? line + '\n' : line));
+    }
+
+    let copiedFullLine = null;
+    let isInternalLineCopy = false;
+
+    document.addEventListener('copy', () => {
+      if (!isInternalLineCopy) {
+        copiedFullLine = null;
+      }
+    });
+
+    document.addEventListener('cut', () => {
+      copiedFullLine = null;
+    });
+
+    const HINT_CUSTOM_KEYS = {
+      Up: (cmInst, handle) => handle.moveFocus(-1),
+      Down: (cmInst, handle) => handle.moveFocus(1),
+      Tab: (cmInst, handle) => handle.pick(),
+      Enter: (cmInst, handle) => handle.pick(),
+      Left: () => CodeMirror.Pass,
+      Right: () => CodeMirror.Pass,
+      Home: (cmInst, handle) => {
+        handle.close();
+        cmInst.execCommand('goLineStartSmart');
+      },
+      End: (cmInst, handle) => {
+        handle.close();
+        cmInst.execCommand('goLineEnd');
+      }
+    };
+
+    function renderNotebook() {
+      const container = document.getElementById('notebook-container');
+      container.innerHTML = '';
+
+      cells.forEach((cell) => {
+        const cellEl = document.createElement('div');
+        cellEl.className = 'jp-cell' + (cell.id === activeCellId ? ' active' : '');
+
+        cellEl.addEventListener('mousedown', () => {
+          if (activeCellId !== cell.id) {
+            activeCellId = cell.id;
+            document.querySelectorAll('.jp-cell').forEach(el => el.classList.remove('active'));
+            cellEl.classList.add('active');
+            updateHistoryButtons();
+          }
+        });
+
+        if (cell.type === 'code') {
+          const codeRow = document.createElement('div');
+          codeRow.className = 'jp-code-row';
+
+          const promptCol = document.createElement('div');
+          promptCol.className = 'jp-prompt-col';
+
+          const runBtn = document.createElement('button');
+          runBtn.className = 'run-cell-btn';
+          runBtn.title = 'Futtatás (Shift + Enter)';
+          runBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+          runBtn.onclick = () => {
+            if (runningCellId === cell.id) {
+              requestStopRunningCell();
+            } else {
+              runCodeCell(cell.id);
+            }
+          };
+
+          const promptEl = document.createElement('span');
+          promptEl.className = 'exec-prompt';
+          promptEl.textContent = '[ ]';
+
+          promptCol.appendChild(runBtn);
+          promptCol.appendChild(promptEl);
+
+          const editorBox = document.createElement('div');
+          editorBox.className = 'jp-editor-box';
+          const textarea = document.createElement('textarea');
+          textarea.value = cell.content;
+          editorBox.appendChild(textarea);
+
+          codeRow.appendChild(promptCol);
+          codeRow.appendChild(editorBox);
+          cellEl.appendChild(codeRow);
+
+          const outputRow = document.createElement('div');
+          outputRow.className = 'jp-output-row';
+
+          const outPromptEl = document.createElement('div');
+          outPromptEl.className = 'jp-out-prompt';
+
+          const clearOutBtn = document.createElement('button');
+          clearOutBtn.type = 'button';
+          clearOutBtn.className = 'clear-cell-output-btn';
+          clearOutBtn.title = 'Aktuális kimenet törlése';
+          clearOutBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+          clearOutBtn.onclick = () => {
+            if (runningCellId === cell.id) return;
+            outputEl.innerHTML = '';
+            outputRow.classList.remove('has-output');
+            cell.outputs = [];
+            cell.executionCount = null;
+          };
+          outPromptEl.appendChild(clearOutBtn);
+
+          const outputEl = document.createElement('div');
+          outputEl.className = 'output-area';
+
+          outputRow.appendChild(outPromptEl);
+          outputRow.appendChild(outputEl);
+          cellEl.appendChild(outputRow);
+
+          container.appendChild(cellEl);
+
+          const cm = CodeMirror.fromTextArea(textarea, {
+            mode: 'python-kzmk',
+            theme: 'default',
+            lineNumbers: true,
+            indentUnit: 4,
+            tabSize: 4,
+            indentWithTabs: false,
+            autoCloseBrackets: true,
+            viewportMargin: Infinity,
+            extraKeys: {
+              'Esc': () => openExitFullscreenWarning(),
+              'Escape': () => openExitFullscreenWarning(),
+              'Tab': (cmInst) => {
+                if (cmInst.state.completionActive) {
+                  return CodeMirror.Pass;
+                }
+                if (cmInst.somethingSelected()) {
+                  cmInst.indentSelection('add');
+                } else {
+                  cmInst.replaceSelection('    ', 'end');
+                }
+              },
+              'Shift-Enter': () => runCodeCell(cell.id),
+              'Ctrl-Enter': () => runCodeCell(cell.id),
+              'Ctrl-Space': (cmInst) => cmInst.showHint({
+                hint: pythonHintProvider,
+                completeSingle: false,
+                customKeys: HINT_CUSTOM_KEYS
+              }),
+              'Ctrl-C': (cmInst) => {
+                if (cmInst.somethingSelected()) {
+                  copiedFullLine = null;
+                  return CodeMirror.Pass;
+                }
+                const cursor = cmInst.getCursor();
+                const lineText = cmInst.getLine(cursor.line);
+                copiedFullLine = lineText;
+
+                isInternalLineCopy = true;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(lineText + '\n').catch(() => {});
+                } else {
+                  const tmp = document.createElement('textarea');
+                  tmp.value = lineText + '\n';
+                  tmp.style.position = 'fixed';
+                  tmp.style.opacity = '0';
+                  document.body.appendChild(tmp);
+                  tmp.select();
+                  try { document.execCommand('copy'); } catch (e) {}
+                  document.body.removeChild(tmp);
+                  cmInst.focus();
+                }
+                setTimeout(() => { isInternalLineCopy = false; }, 0);
+              },
+              'Ctrl-V': (cmInst) => {
+                if (copiedFullLine === null) {
+                  return CodeMirror.Pass;
+                }
+                const cursor = cmInst.getCursor();
+                if (cmInst.somethingSelected()) {
+                  cmInst.replaceSelection(copiedFullLine, 'end');
+                  return;
+                }
+                cmInst.operation(() => {
+                  cmInst.replaceRange(
+                    copiedFullLine + '\n',
+                    { line: cursor.line, ch: 0 },
+                    { line: cursor.line, ch: 0 },
+                    '+input'
+                  );
+                  cmInst.setCursor({ line: cursor.line + 1, ch: cursor.ch });
+                });
+              },
+              'Ctrl-D': (cmInst) => {
+                cmInst.operation(() => {
+                  if (!cmInst.somethingSelected()) {
+                    const cursor = cmInst.getCursor();
+                    const lineText = cmInst.getLine(cursor.line);
+                    cmInst.replaceRange(
+                      lineText + '\n',
+                      { line: cursor.line, ch: 0 },
+                      { line: cursor.line, ch: 0 },
+                      '+input'
+                    );
+                    cmInst.setCursor({ line: cursor.line + 1, ch: cursor.ch });
+                  } else {
+                    const from = cmInst.getCursor('from');
+                    const to = cmInst.getCursor('to');
+                    const endLine = (to.ch === 0 && to.line > from.line) ? to.line - 1 : to.line;
+                    const lines = [];
+                    for (let i = from.line; i <= endLine; i++) {
+                      lines.push(cmInst.getLine(i));
+                    }
+                    const lineCount = lines.length;
+                    cmInst.replaceRange(
+                      lines.join('\n') + '\n',
+                      { line: from.line, ch: 0 },
+                      { line: from.line, ch: 0 },
+                      '+input'
+                    );
+                    cmInst.setSelection(
+                      { line: from.line + lineCount, ch: from.ch },
+                      { line: to.line + lineCount, ch: to.ch }
+                    );
+                  }
+                });
+              },
+              'Enter': (cmInst) => {
+                if (cmInst.state.completionActive) {
+                  return CodeMirror.Pass;
+                }
+                if (cmInst.somethingSelected()) {
+                  cmInst.replaceSelection('\n', 'end');
+                  return;
+                }
+
+                const cursor = cmInst.getCursor();
+                const lineText = cmInst.getLine(cursor.line);
+                const afterCursor = lineText.slice(cursor.ch);
+
+                const trimmedFull = stripPythonComment(lineText).trim();
+                if (/^elif\b/.test(trimmedFull)) {
+                  const targetIndent = findMatchingBlockIndent(cmInst, cursor.line, 'elif');
+                  const curIndent = lineText.match(/^ */)[0].length;
+                  if (targetIndent !== curIndent) {
+                    cmInst.replaceRange(' '.repeat(targetIndent), { line: cursor.line, ch: 0 }, { line: cursor.line, ch: curIndent });
+                  }
+                } else if (/^else\s*:?$/.test(trimmedFull)) {
+                  const targetIndent = findMatchingBlockIndent(cmInst, cursor.line, 'else');
+                  const curIndent = lineText.match(/^ */)[0].length;
+                  if (targetIndent !== curIndent) {
+                    cmInst.replaceRange(' '.repeat(targetIndent), { line: cursor.line, ch: 0 }, { line: cursor.line, ch: curIndent });
+                  }
+                }
+
+                const updatedLine = cmInst.getLine(cursor.line);
+                const diff = updatedLine.length - lineText.length;
+                const updatedBefore = updatedLine.slice(0, Math.max(0, cursor.ch + diff));
+                const prevIndent = updatedLine.match(/^ */)[0].length;
+                const cleanedBefore = stripPythonComment(updatedBefore).trim();
+
+                const nextIndent = cleanedBefore.endsWith(':')
+                  ? prevIndent + cmInst.getOption('indentUnit')
+                  : prevIndent;
+
+                const indentStr = ' '.repeat(nextIndent);
+                const trailingText = afterCursor.trimStart();
+                cmInst.replaceRange(
+                  '\n' + indentStr + trailingText,
+                  { line: cursor.line, ch: updatedBefore.length },
+                  { line: cursor.line, ch: updatedLine.length }
+                );
+                cmInst.setCursor({ line: cursor.line + 1, ch: indentStr.length });
+              },
+              'Tab': (cmInst) => {
+                if (cmInst.somethingSelected()) {
+                  cmInst.indentSelection('add');
+                } else {
+                  cmInst.replaceSelection('    ', 'end');
+                }
+              },
+              'Shift-Tab': (cmInst) => {
+                cmInst.indentSelection('subtract');
+              }
+            }
+          });
+
+          cm.on('focus', () => {
+            if (activeCellId !== cell.id) {
+              activeCellId = cell.id;
+              document.querySelectorAll('.jp-cell').forEach(el => el.classList.remove('active'));
+              cellEl.classList.add('active');
+            }
+            updateHistoryButtons();
+          });
+
+          cm.on('change', (cmInst, change) => {
+            updateHistoryButtons();
+            if (change.origin !== '+input' && change.origin !== 'paste') return;
+            const lineNum = change.from.line;
+            const lineText = cmInst.getLine(lineNum);
+            if (!lineText) return;
+
+            const cleaned = stripPythonComment(lineText).trim();
+            const curIndent = lineText.match(/^ */)[0].length;
+            const lastChar = change.text[change.text.length - 1] || '';
+
+            if (/^elif(?:\s|:|$)/.test(cleaned) && (cleaned.length > 4 || lastChar === ' ' || lastChar === ':')) {
+              const targetIndent = findMatchingBlockIndent(cmInst, lineNum, 'elif');
+              if (targetIndent !== curIndent) {
+                cmInst.operation(() => {
+                  cmInst.replaceRange(
+                    ' '.repeat(targetIndent),
+                    { line: lineNum, ch: 0 },
+                    { line: lineNum, ch: curIndent },
+                    '+autoindent'
+                  );
+                });
+              }
+            } else if (/^else\s*:?$/.test(cleaned) && (cleaned === 'else:' || lastChar === ':' || lastChar === ' ')) {
+              const targetIndent = findMatchingBlockIndent(cmInst, lineNum, 'else');
+              if (targetIndent !== curIndent) {
+                cmInst.operation(() => {
+                  cmInst.replaceRange(
+                    ' '.repeat(targetIndent),
+                    { line: lineNum, ch: 0 },
+                    { line: lineNum, ch: curIndent },
+                    '+autoindent'
+                  );
+                });
+              }
+            }
+          });
+
+          cm.on('inputRead', (cmInst, change) => {
+            if (change.origin !== '+input') return;
+            const cursor = cmInst.getCursor();
+            const tokenType = cmInst.getTokenTypeAt(cursor);
+            if (tokenType && tokenType.includes('comment')) {
+              if (cmInst.state.completionActive) {
+                cmInst.state.completionActive.close();
+              }
+              return;
+            }
+            const ch = change.text[0];
+            if (ch && /[a-zA-Z0-9_.]/.test(ch)) {
+              cmInst.showHint({
+                hint: pythonHintProvider,
+                completeSingle: false,
+                customKeys: HINT_CUSTOM_KEYS
+              });
+            }
+          });
+
+          editors[cell.id] = cm;
+          cellDomRefs[cell.id] = { outputRow, outputEl, promptEl, outPromptEl, runBtn, clearOutBtn };
+        } else {
+          const mdDiv = document.createElement('div');
+          mdDiv.className = 'jp-markdown';
+          mdDiv.innerHTML = renderMarkdown(cell.content);
+          cellEl.appendChild(mdDiv);
+          container.appendChild(cellEl);
+        }
+      });
+
+      const undoBtn = document.getElementById('undo-btn');
+      const redoBtn = document.getElementById('redo-btn');
+
+      function updateHistoryButtons() {
+        const cm = activeCellId ? editors[activeCellId] : null;
+        if (!cm) {
+          undoBtn.disabled = true;
+          redoBtn.disabled = true;
+          return;
+        }
+        const history = cm.historySize();
+        undoBtn.disabled = history.undo === 0;
+        redoBtn.disabled = history.redo === 0;
+      }
+
+      undoBtn.addEventListener('click', () => {
+        const cm = activeCellId ? editors[activeCellId] : null;
+        if (!cm) return;
+        cm.undo();
+        cm.focus();
+        updateHistoryButtons();
+      });
+
+      redoBtn.addEventListener('click', () => {
+        const cm = activeCellId ? editors[activeCellId] : null;
+        if (!cm) return;
+        cm.redo();
+        cm.focus();
+        updateHistoryButtons();
+      });
+    }
+
+    const studentNameInput = document.getElementById('start-student-name-input');
+
+    function openNotebookView(fileName, ipynbData, mode, studentName) {
+      isNotebookOpened = true;
+      currentFileName = fileName;
+      currentMode = mode;
+      currentStudentName = studentName;
+      originalNotebookMetadata = ipynbData.metadata ? { ...ipynbData.metadata } : {};
+
+      cells = parseIpynb(ipynbData);
+      if (cells.length > 0) activeCellId = cells[0].id;
+
+      document.getElementById('notebook-title').textContent = fileName;
+      document.getElementById('notebook-title').textContent = fileName;
+      document.getElementById('notebook-student-name').textContent = studentName;
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('notebook-app').classList.add('visible');
+
+      renderNotebook();
+
+      if (mode === 'quiz') {
+        startCountdown(15 * 60);
+      } else if (mode === 'exam') {
+        startCountdown(40 * 60);
+      } else if (mode === 'clock') {
+        startLiveClock();
+      }
+
+      const firstCodeCell = cells.find(c => c.type === 'code');
+      if (firstCodeCell && editors[firstCodeCell.id] && !isModalLocked) {
+        editors[firstCodeCell.id].focus();
+      }
+    }
+
+    // =========================================================
+    // KEZDŐLAP FÁJLBETÖLTÉS KEZELÉSE (.IPYNB HOZZÁFŰZÉSÉVEL)
+    // =========================================================
+    const startForm = document.getElementById('start-form');
+    const filenameInput = document.getElementById('start-filename-input');
+    const startLoadBtn = document.getElementById('start-load-btn');
+    const startErrorMsg = document.getElementById('start-error-msg');
+
+    function buildIpynbFilename(rawInput) {
+      const clean = rawInput.trim();
+      if (!clean) return '';
+      return clean.toLowerCase().endsWith('.ipynb') ? clean : `${clean}.ipynb`;
+    }
+
+    function showStartError(htmlMessage) {
+      startErrorMsg.innerHTML = htmlMessage;
+      startErrorMsg.classList.add('visible');
+    }
+
+    function hideStartError() {
+      startErrorMsg.classList.remove('visible');
+      startErrorMsg.innerHTML = '';
+    }
+
+    startForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideStartError();
+
+      const fullFileName = buildIpynbFilename(filenameInput.value);
+      if (!fullFileName) {
+        showStartError('<i class="fa-solid fa-circle-exclamation"></i> Kérlek add meg a betöltendő fájl nevét!');
+        filenameInput.focus();
+        return;
+      }
+
+      const studentName = studentNameInput.value.trim();
+      if (!studentName) {
+        showStartError('<i class="fa-solid fa-circle-exclamation"></i> Kérlek add meg a nevedet!');
+        studentNameInput.focus();
+        return;
+      }
+
+      enterLockedFullscreen();
+
+      const selectedMode = quizCheckbox.checked
+        ? 'quiz'
+        : (examCheckbox.checked ? 'exam' : (clockCheckbox.checked ? 'clock' : 'none'));
+
+      startLoadBtn.disabled = true;
+      startLoadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Fájl betöltése...</span>';
+
+      try {
+        const response = await fetch(fullFileName, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const jsonData = await response.json();
+        openNotebookView(fullFileName, jsonData, selectedMode, studentName);
+      } catch (err) {
+        showStartError(
+          `<i class="fa-solid fa-circle-exclamation"></i> A(z) <strong>${escapeHtml(fullFileName)}</strong> fájl nem található. Ellenőrizd a beírt munkafüzet nevét!`
+        );
+      } finally {
+        startLoadBtn.disabled = false;
+        startLoadBtn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> <span>Notebook betöltése</span>';
+      }
+    });
+
+    // =========================================================
+    // FELSŐ ESZKÖZTÁR GOMBOK
+    // =========================================================
+    document.getElementById('run-all-btn').addEventListener('click', async () => {
+      for (const cell of cells) {
+        if (cell.type === 'code') {
+          await runCodeCell(cell.id);
+        }
+      }
+    });
+
+    document.getElementById('clear-outputs-btn').addEventListener('click', () => {
+      if (runningCellId !== null) return;
+      Object.values(cellDomRefs).forEach(ref => {
+        ref.outputEl.innerHTML = '';
+        ref.outputRow.classList.remove('has-output');
+        ref.promptEl.textContent = '[ ]';
+      });
+    });
+
+    // =========================================================
+    // NOTEBOOK ÖSSZEÁLLÍTÁSA ÉS BEKÜLDÉSE GOOGLE APPS SCRIPT-TEL
+    // =========================================================
+    const openSubmitModalBtn = document.getElementById('open-submit-modal-btn');
+    const submitConfirmBackdrop = document.getElementById('submit-confirm-backdrop');
+    const submitConfirmCard = document.getElementById('submit-confirm-card');
+    const submitModalIconRing = document.getElementById('submit-modal-icon-ring');
+    const submitConfirmTitle = document.getElementById('submit-confirm-title');
+    const submitConfirmDesc = document.getElementById('submit-confirm-desc');
+    const submitSummaryName = document.getElementById('submit-summary-name');
+    const submitSummaryFile = document.getElementById('submit-summary-file');
+    const submitStatusMsg = document.getElementById('submit-status-msg');
+    const submitCancelBtn = document.getElementById('submit-cancel-btn');
+    const submitConfirmBtn = document.getElementById('submit-confirm-btn');
+
+    function buildNotebookPayload() {
+      const serializedCells = cells.map((cell) => {
+        if (cell.type === 'code') {
+          const codeValue = editors[cell.id] ? editors[cell.id].getValue() : cell.content;
+          return {
+            id: cell.id,
+            cell_type: 'code',
+            metadata: cell.metadata || {},
+            execution_count: typeof cell.executionCount === 'number' ? cell.executionCount : null,
+            source: textToSourceLines(codeValue),
+            outputs: Array.isArray(cell.outputs) ? cell.outputs : []
+          };
+        }
+
+        return {
+          id: cell.id,
+          cell_type: 'markdown',
+          metadata: cell.metadata || {},
+          source: textToSourceLines(cell.content)
+        };
+      });
+
+      return {
+        studentName: currentStudentName || 'Ismeretlen_kitolto',
+        originalFileName: currentFileName || 'notebook.ipynb',
+        statusz: submissionStatus,
+        indok: submissionReason,
+        mod: currentMode,
+        notebookContent: {
+          nbformat: 4,
+          nbformat_minor: 5,
+          metadata: originalNotebookMetadata || {},
+          cells: serializedCells
+        }
+      };
+    }
+
+    function openSubmitConfirmModal() {
+      if (isModalLocked || isSubmitModalOpen) return;
+      isSubmitModalOpen = true;
+
+      submitSummaryName.textContent = currentStudentName;
+      submitSummaryFile.textContent = currentFileName;
+      submitModalIconRing.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      submitConfirmTitle.textContent = 'Notebook beküldése';
+      submitConfirmDesc.textContent = 'Biztosan be szeretnéd küldeni a munkafüzetet? A beküldés után az aktuális kódok és kimenetek feltöltésre kerülnek.';
+      submitStatusMsg.className = 'submit-status-msg';
+      submitStatusMsg.innerHTML = '';
+
+      submitCancelBtn.style.display = '';
+      submitCancelBtn.disabled = false;
+      submitConfirmBtn.style.display = '';
+      submitConfirmBtn.disabled = false;
+      submitConfirmBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Igen, beküldöm</span>';
+
+      submitConfirmBackdrop.style.display = 'flex';
+      void submitConfirmBackdrop.offsetWidth;
+      submitConfirmBackdrop.classList.remove('hidden');
+      setTimeout(() => submitConfirmBtn.focus(), 20);
+    }
+
+    function closeSubmitConfirmModal() {
+      if (isSubmitting) return;
+      isSubmitModalOpen = false;
+      submitConfirmBackdrop.classList.add('hidden');
+      setTimeout(() => {
+        if (!isSubmitModalOpen) {
+          submitConfirmBackdrop.style.display = 'none';
+        }
+      }, 250);
+    }
+
+    async function submitNotebookToGoogleScript() {
+      if (isSubmitting) return;
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes('IDE_JON_A_SCRIPT_ID')) {
+        submitStatusMsg.className = 'submit-status-msg error';
+        submitStatusMsg.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Nincs beállítva a Google Apps Script URL!';
+        return;
+      }
+
+      isSubmitting = true;
+      submitCancelBtn.disabled = true;
+      submitConfirmBtn.disabled = true;
+      submitConfirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Feltöltés...</span>';
+      submitModalIconRing.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+      submitStatusMsg.className = 'submit-status-msg';
+      submitStatusMsg.innerHTML = '';
+
+      try {
+        const payload = buildNotebookPayload();
+
+        // Fontos: text/plain fejléc kell, hogy a böngésző ne küldjön CORS preflight (OPTIONS) kérést a Google Apps Scriptnek
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || `Szerverhiba (HTTP ${response.status})`);
+        }
+
+        submitModalIconRing.innerHTML = '<i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i>';
+        submitConfirmTitle.textContent = 'Sikeres beküldés!';
+        submitConfirmDesc.textContent = 'A munkafüzeted sikeresen feltöltésre került.';
+        submitStatusMsg.className = 'submit-status-msg success';
+        submitStatusMsg.innerHTML =
+          `<i class="fa-solid fa-check"></i> Mentett fájl: <strong>${escapeHtml(result.fileName)}</strong> (${escapeHtml(result.savedAt)})`;
+
+        submitConfirmBtn.style.display = 'none';
+        submitCancelBtn.disabled = false;
+        submitCancelBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> <span>Bezárás</span>';
+
+        openSubmitModalBtn.disabled = true;
+        openSubmitModalBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Beküldve</span>';
+        allowFullscreenExit = true;
+      } catch (err) {
+        submitModalIconRing.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red);"></i>';
+        submitStatusMsg.className = 'submit-status-msg error';
+        submitStatusMsg.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Hiba a beküldés során: ${escapeHtml(String(err.message || err))}`;
+        submitCancelBtn.disabled = false;
+        submitConfirmBtn.disabled = false;
+        submitConfirmBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> <span>Újrapróbálás</span>';
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    openSubmitModalBtn.addEventListener('click', openSubmitConfirmModal);
+    submitCancelBtn.addEventListener('click', closeSubmitConfirmModal);
+    submitConfirmBtn.addEventListener('click', submitNotebookToGoogleScript);
+
+    // Python futtatókörnyezet indítása
+    initPyodideRuntime();
+  </script>
+</body>
+</html>
