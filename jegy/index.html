@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Jegyellenőrző</title>
+  <link rel="shortcut icon" href="../favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #172036 0%, #090d16 70%);
+      color: #f8fafc;
+    }
+
+    /* PIN-kód zároló képernyő */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 0%, #172036 0%, #090d16 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-overlay.hidden {
+      display: none;
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .pin-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #60a5fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+    .pin-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .pin-subtitle {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 18px;
+    }
+    .pin-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.45em;
+      text-indent: 0.45em;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+      transition: border-color 0.15s ease;
+    }
+    .pin-input:focus {
+      border-color: #3b82f6;
+    }
+    .pin-input.error {
+      border-color: #ef4444;
+      animation: pinShake 0.28s ease;
+    }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .pin-error {
+      min-height: 18px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #f87171;
+      margin-bottom: 10px;
+    }
+    .pin-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+    .pin-btn:active {
+      transform: scale(0.98);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Fejléc: cím és visszaszámláló */
+    .app-header {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(10px);
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .app-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: #f8fafc;
+      min-width: 0;
+    }
+    .countdown-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fde047;
+      white-space: nowrap;
+    }
+    .countdown-pill.started {
+      border-color: rgba(74, 222, 128, 0.4);
+      color: #4ade80;
+    }
+
+    /* Számláló és szinkron sáv */
+    .stats-card {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30, 41, 59, 0.65);
+      padding: 7px 9px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      min-height: 42px;
+    }
+    .counter-text {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.75rem, 3.1vw, 0.86rem);
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .val-seated {
+      color: #4ade80;
+      font-weight: 800;
+    }
+    .val-standing {
+      color: #facc15;
+      font-weight: 800;
+    }
+    .queue-badge {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+    .sync-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      background: #334155;
+      color: #f8fafc;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .sync-btn:active {
+      background: #475569;
+    }
+    .sync-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Kamera */
+    .camera-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #reader {
+      width: 100%;
+      height: 100%;
+    }
+    #reader > div {
+      height: 100% !important;
+    }
+    #reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+    #startBtn {
+      position: absolute;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 14px 26px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    #startBtn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    #startBtn:disabled {
+      background: #1e293b;
+      color: #cbd5e1;
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    #torchBtn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    #torchBtn.active {
+      background: #facc15;
+      color: #0f172a;
+      border-color: #fde047;
+    }
+    #torchBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Eredménykártya */
+    #result {
+      flex-shrink: 0;
+      height: 76px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .flash { transform: scale(1.02); }
+    .status-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+    .status-detail {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .idle      { background: rgba(30, 41, 59, 0.65); color: #94a3b8; }
+    .valid     { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+    .standing  { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+    .standing .status-detail {
+      background: #facc15;
+      color: #0f172a;
+      padding: 2px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .duplicate { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+    .invalid   { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+
+    /* Kézi kódbevitel */
+    .manual-box {
+      flex-shrink: 0;
+      display: flex;
+      gap: 8px;
+    }
+    .manual-box input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-size: 0.98rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .manual-box input::placeholder {
+      text-transform: none;
+      font-weight: 400;
+      color: #64748b;
+    }
+    .manual-box input:focus {
+      border-color: #3b82f6;
+    }
+    .manual-box button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      background: #334155;
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .manual-box button:active {
+      background: #475569;
+    }
+  </style>
+</head>
+<body>
+  <!-- PIN-kód képernyő -->
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-card">
+      <div class="pin-icon"><i class="fa-solid fa-lock"></i></div>
+      <div class="pin-title">KZMK Karácsonyi Hangverseny</div>
+      <div class="pin-subtitle">Add meg a belépési PIN-kódot</div>
+      <input
+        type="password"
+        id="pinInput"
+        class="pin-input"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="4"
+        placeholder="••••"
+        autocomplete="off"
+      >
+      <div class="pin-error" id="pinError"></div>
+      <button type="button" class="pin-btn" onclick="verifyPin()">
+        <i class="fa-solid fa-unlock"></i> Belépés
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="app-header">
+      <div class="app-title">KZMK Karácsonyi Hangverseny</div>
+
+      <div class="countdown-pill" id="countdownPill">
+        <i class="fa-regular fa-clock"></i>
+        <span id="countdownText">--:--:--</span>
+      </div>
+    </header>
+
+    <div class="stats-card">
+      <div class="counter-text" id="entryCounter">
+        <span class="stat-chip">Ülőhely: <span class="val-seated">–/–</span></span>
+        <span class="stat-chip">Állóhely: <span class="val-standing">–/–</span></span>
+      </div>
+      <div>
+        <span class="queue-badge" id="queueStatus">Betöltés...</span>
+        <button type="button" class="sync-btn" id="manualSyncBtn" onclick="manualSync()">
+          <i class="fa-solid fa-arrows-rotate"></i> Frissítés
+        </button>
+      </div>
+    </div>
+
+    <div class="camera-wrap">
+      <div id="reader"></div>
+      <button id="startBtn" onclick="startCamera()" disabled>
+        <i class="fa-solid fa-spinner fa-spin"></i> Betöltés...
+      </button>
+      <button type="button" id="torchBtn" onclick="toggleTorch()">
+        <i class="fa-regular fa-lightbulb"></i> Ki
+      </button>
+    </div>
+
+    <div id="result" class="idle">
+      <div class="status-title" id="statusTitle">Készen áll</div>
+      <div class="status-detail" id="statusDetail"></div>
+    </div>
+
+    <div class="manual-box">
+      <input
+        type="text"
+        id="manualInput"
+        placeholder="Kód kézi megadása"
+        autocapitalize="characters"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <button onclick="checkManual()">
+        <i class="fa-solid fa-check"></i> Ellenőrzés
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // APPS SCRIPT:
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz0xHHn_zx3xdOXdJ_LQrOT-taiKp7sWXmb4nSaLn3yoZVNWIECoDhy8siRff5XUN6a6A/exec';
+    const REQUIRED_PREFIX = 'kzmk-karacsony-2026-';
+    const INITIAL_CHUNK_SIZE = 1500;
+
+    // Belépési PIN-kód
+    const ACCESS_PIN = '1219';
+    const AUTH_STORAGE_KEY = 'kzmk_scanner_unlocked_2026';
+
+    // Koncert kezdete: 2026. december 19. 15:00 (CET / UTC+1)
+    const CONCERT_START_MS = new Date('2026-12-19T15:00:00+01:00').getTime();
+
+    const ACTIVE_SYNC_MIN_MS = 10000;
+    const ACTIVE_SYNC_MAX_MS = 20000;
+    const INACTIVITY_TIMEOUT_MS = 60000;
+
+    const ticketMap = new Map();
+    const localRecentTime = new Map();
+    let expectedTotal = null;
+    let isLoaded = false;
+    let isFetchingList = false;
+    let isUnlocked = false;
+
+    let lastScanActivityTime = 0;
+    let isIdleMode = false;
+    let syncTimerId = null;
+
+    const pendingQueue = [];
+    let isSyncingQueue = false;
+
+    let lastScannedCode = '';
+    let audioCtx = null;
+
+    let html5QrCode = null;
+    let torchFeature = null;
+    let isTorchOn = false;
+
+    // Képernyő ébrentartása (Screen Wake Lock API)
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (wakeLock !== null && !wakeLock.released) return;
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+        });
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isUnlocked) {
+        requestWakeLock();
+      }
+    });
+
+    // PIN-kód ellenőrzése és indulás
+    const pinInput = document.getElementById('pinInput');
+    pinInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 4);
+      document.getElementById('pinError').textContent = '';
+      this.classList.remove('error');
+      if (this.value.length === 4) {
+        verifyPin();
+      }
+    });
+    pinInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') verifyPin();
+    });
+
+    function verifyPin() {
+      const val = pinInput.value.trim();
+      if (val === ACCESS_PIN) {
+        try {
+          localStorage.setItem(AUTH_STORAGE_KEY, '1');
+        } catch (e) {}
+        unlockApp();
+      } else {
+        pinInput.classList.remove('error');
+        void pinInput.offsetWidth;
+        pinInput.classList.add('error');
+        document.getElementById('pinError').textContent = 'Hibás PIN-kód!';
+        pinInput.value = '';
+        pinInput.focus();
+      }
+    }
+
+    function unlockApp() {
+      if (isUnlocked) return;
+      isUnlocked = true;
+      document.getElementById('pinOverlay').classList.add('hidden');
+      unlockAudio();
+      requestWakeLock();
+      initialLoadFromServer();
+    }
+
+    function checkInitialAuth() {
+      let savedAuth = false;
+      try {
+        savedAuth = localStorage.getItem(AUTH_STORAGE_KEY) === '1';
+      } catch (e) {}
+
+      if (savedAuth) {
+        unlockApp();
+      } else {
+        pinInput.focus();
+      }
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function updateCountdown() {
+      const pill = document.getElementById('countdownPill');
+      const textEl = document.getElementById('countdownText');
+      const diff = CONCERT_START_MS - Date.now();
+
+      if (diff > 0) {
+        const totalSec = Math.ceil(diff / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        pill.classList.remove('started');
+        textEl.textContent = days > 0
+          ? `-${days}n ${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`
+          : `-${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+      } else {
+        const totalSec = Math.floor(Math.abs(diff) / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        pill.classList.add('started');
+        textEl.textContent = days > 0
+          ? `+${days}n ${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`
+          : `+${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+      }
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    document.addEventListener('touchstart', () => {
+      unlockAudio();
+      if (isUnlocked) requestWakeLock();
+    }, { passive: true });
+    document.addEventListener('click', () => {
+      unlockAudio();
+      if (isUnlocked) requestWakeLock();
+    });
+
+    const manualInput = document.getElementById('manualInput');
+    manualInput.addEventListener('input', function () {
+      const start = this.selectionStart;
+      const end = this.selectionEnd;
+      this.value = this.value.toUpperCase();
+      this.setSelectionRange(start, end);
+    });
+    manualInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') checkManual();
+    });
+
+    function isStandingCode(code) {
+      const suffix = code.startsWith(REQUIRED_PREFIX)
+        ? code.slice(REQUIRED_PREFIX.length)
+        : code;
+      return suffix.length < 10;
+    }
+
+    function unlockAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+      } catch (e) {}
+    }
+
+    async function initialLoadFromServer() {
+      const startBtn = document.getElementById('startBtn');
+      const badge = document.getElementById('queueStatus');
+      let offset = ticketMap.size;
+
+      while (!isLoaded) {
+        try {
+          const url = `${API_URL}?action=list&offset=${offset}&limit=${INITIAL_CHUNK_SIZE}&_t=${Date.now()}`;
+          const res = await fetch(url, { cache: 'no-store' });
+          const data = await res.json();
+
+          expectedTotal = typeof data.total === 'number' ? data.total : 0;
+          const chunk = data.tickets || {};
+          const chunkKeys = Object.keys(chunk);
+
+          for (const [code, count] of Object.entries(chunk)) {
+            ticketMap.set(code, count);
+          }
+
+          const loadedCount = ticketMap.size;
+          updateStats();
+
+          if (loadedCount >= expectedTotal || chunkKeys.length === 0) {
+            isLoaded = true;
+            lastScanActivityTime = Date.now();
+            isIdleMode = false;
+            updateQueueBadge();
+            startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="fa-solid fa-camera"></i> Kamera indítása';
+            scheduleNextSync();
+            return;
+          }
+
+          offset = loadedCount;
+          badge.textContent = `Betöltés: ${loadedCount}/${expectedTotal}`;
+          startBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Betöltés...';
+        } catch (err) {
+          badge.textContent = 'Újrapróbálás...';
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      }
+    }
+
+    function applyServerTickets(serverTickets) {
+      if (!serverTickets) return;
+      const now = Date.now();
+
+      const pendingCounts = new Map();
+      for (const c of pendingQueue) {
+        pendingCounts.set(c, (pendingCounts.get(c) || 0) + 1);
+      }
+
+      const nextMap = new Map();
+      for (const [code, serverCount] of Object.entries(serverTickets)) {
+        const pending = pendingCounts.get(code) || 0;
+        const localVal = ticketMap.get(code) || 0;
+        const recentlyScannedLocally = (now - (localRecentTime.get(code) || 0)) < 20000;
+
+        const mergedCount = recentlyScannedLocally
+          ? Math.max(serverCount + pending, localVal)
+          : serverCount + pending;
+
+        nextMap.set(code, mergedCount);
+      }
+
+      ticketMap.clear();
+      for (const [code, count] of nextMap.entries()) {
+        ticketMap.set(code, count);
+      }
+
+      expectedTotal = ticketMap.size;
+      updateStats();
+      updateQueueBadge();
+    }
+
+    async function syncFromServer() {
+      if (!isLoaded || isFetchingList) return;
+      isFetchingList = true;
+
+      try {
+        const res = await fetch(API_URL + '?action=list&_t=' + Date.now(), {
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        applyServerTickets(data.tickets);
+      } catch (err) {
+        if (!isIdleMode) {
+          document.getElementById('queueStatus').textContent = 'Szinkron hiba...';
+        }
+      } finally {
+        isFetchingList = false;
+      }
+    }
+
+    async function manualSync() {
+      if (!isLoaded || isFetchingList) return;
+      const btn = document.getElementById('manualSyncBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin"></i> Frissítés...';
+      await syncFromServer();
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> Frissítés';
+    }
+
+    function recordScanActivity() {
+      lastScanActivityTime = Date.now();
+      if (isIdleMode) {
+        isIdleMode = false;
+        updateQueueBadge();
+        if (pendingQueue.length === 0) {
+          syncFromServer();
+        }
+        scheduleNextSync();
+      }
+    }
+
+    function enterIdleMode() {
+      if (isIdleMode) return;
+      isIdleMode = true;
+      if (syncTimerId) {
+        clearTimeout(syncTimerId);
+        syncTimerId = null;
+      }
+      updateQueueBadge();
+    }
+
+    function scheduleNextSync() {
+      if (syncTimerId) {
+        clearTimeout(syncTimerId);
+        syncTimerId = null;
+      }
+      if (isIdleMode) return;
+
+      const delay = ACTIVE_SYNC_MIN_MS + Math.floor(Math.random() * (ACTIVE_SYNC_MAX_MS - ACTIVE_SYNC_MIN_MS + 1));
+      syncTimerId = setTimeout(async () => {
+        syncTimerId = null;
+        if (isIdleMode) return;
+
+        if (Date.now() - lastScanActivityTime >= INACTIVITY_TIMEOUT_MS) {
+          enterIdleMode();
+          return;
+        }
+
+        await syncFromServer();
+        if (!isIdleMode) {
+          scheduleNextSync();
+        }
+      }, delay);
+    }
+
+    setInterval(() => {
+      if (!isLoaded || isIdleMode) return;
+      if (Date.now() - lastScanActivityTime >= INACTIVITY_TIMEOUT_MS) {
+        enterIdleMode();
+      }
+    }, 2000);
+
+    function updateStats() {
+      if (ticketMap.size === 0 && expectedTotal === null) return;
+
+      let seatedTotal = 0;
+      let seatedEntered = 0;
+      let standingTotal = 0;
+      let standingEntered = 0;
+
+      for (const [code, count] of ticketMap.entries()) {
+        if (isStandingCode(code)) {
+          standingTotal++;
+          if (count >= 1) standingEntered++;
+        } else {
+          seatedTotal++;
+          if (count >= 1) seatedEntered++;
+        }
+      }
+
+      document.getElementById('entryCounter').innerHTML =
+        `<span class="stat-chip">Ülőhely: <span class="val-seated">${seatedEntered}/${seatedTotal - 50} + 50</span></span>` +
+        `<span class="stat-chip">Állóhely: <span class="val-standing">${standingEntered}/${standingTotal}</span></span>`;
+    }
+
+    async function startCamera() {
+      unlockAudio();
+      requestWakeLock();
+
+      const startBtn = document.getElementById('startBtn');
+
+      if (window.self !== window.top) {
+        showResult('invalid', 'KAMERA HIBA', 'Beágyazott keretben tiltva');
+        return;
+      }
+
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showResult('invalid', 'KAMERA HIBA', 'HTTPS kapcsolat szükséges');
+        return;
+      }
+
+      startBtn.disabled = true;
+      startBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Engedély kérése...';
+
+      try {
+        const testStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' }
+        });
+        testStream.getTracks().forEach(track => track.stop());
+      } catch (err) {
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="fa-solid fa-camera"></i> Kamera indítása';
+        showResult('invalid', 'KAMERA HIBA', 'Engedélyezd a kamerát');
+        return;
+      }
+
+      startBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kamera indítása...';
+      html5QrCode = new Html5Qrcode('reader', {
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]
+      });
+
+      html5QrCode.start(
+        { facingMode: 'environment' },
+        {
+          fps: 15,
+          qrbox: (viewfinderWidth, viewfinderHeight) => {
+            const size = Math.max(150, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.65));
+            return { width: size, height: size };
+          }
+        },
+        onScanSuccess
+      ).then(() => {
+        startBtn.style.display = 'none';
+        showResult('idle', 'Készen áll');
+        initTorchSupport();
+      }).catch(() => {
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="fa-solid fa-camera"></i> Kamera indítása';
+        showResult('invalid', 'KAMERA HIBA');
+      });
+    }
+
+    function initTorchSupport() {
+      const btn = document.getElementById('torchBtn');
+      btn.style.display = 'inline-flex';
+      btn.disabled = false;
+      isTorchOn = false;
+      torchFeature = null;
+
+      let supported = false;
+      try {
+        if (typeof html5QrCode.getRunningTrackCameraCapabilities === 'function') {
+          const cameraCaps = html5QrCode.getRunningTrackCameraCapabilities();
+          if (cameraCaps && typeof cameraCaps.torchFeature === 'function') {
+            const tf = cameraCaps.torchFeature();
+            if (tf && tf.isSupported()) {
+              torchFeature = tf;
+              supported = true;
+            }
+          }
+        }
+        if (!supported && typeof html5QrCode.getRunningTrackCapabilities === 'function') {
+          const trackCaps = html5QrCode.getRunningTrackCapabilities();
+          if (trackCaps && trackCaps.torch) {
+            supported = true;
+          }
+        }
+      } catch (e) {}
+
+      if (!supported) {
+        btn.innerHTML = '<i class="fa-solid fa-ban"></i> Nem elérhető';
+        btn.disabled = true;
+      } else {
+        updateTorchButton();
+      }
+    }
+
+    async function toggleTorch() {
+      if (!html5QrCode) return;
+      const nextState = !isTorchOn;
+
+      try {
+        if (torchFeature) {
+          await torchFeature.apply(nextState);
+        } else {
+          await html5QrCode.applyVideoConstraints({
+            advanced: [{ torch: nextState }]
+          });
+        }
+        isTorchOn = nextState;
+        updateTorchButton();
+      } catch (err) {
+        const btn = document.getElementById('torchBtn');
+        btn.innerHTML = '<i class="fa-solid fa-ban"></i> Nem elérhető';
+        btn.classList.remove('active');
+        btn.disabled = true;
+      }
+    }
+
+    function updateTorchButton() {
+      const btn = document.getElementById('torchBtn');
+      if (isTorchOn) {
+        btn.classList.add('active');
+        btn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Be';
+      } else {
+        btn.classList.remove('active');
+        btn.innerHTML = '<i class="fa-regular fa-lightbulb"></i> Ki';
+      }
+    }
+
+    function onScanSuccess(decodedText) {
+      const code = decodedText.trim();
+      if (!code || code === lastScannedCode) return;
+
+      lastScannedCode = code;
+      recordScanActivity();
+      verifyLocal(code, false);
+    }
+
+    function checkManual() {
+      unlockAudio();
+      const raw = manualInput.value.trim().toUpperCase();
+      if (!raw || !isLoaded) return;
+
+      let fullCode;
+      if (raw.toLowerCase().startsWith(REQUIRED_PREFIX)) {
+        fullCode = REQUIRED_PREFIX + raw.slice(REQUIRED_PREFIX.length);
+      } else {
+        fullCode = REQUIRED_PREFIX + raw;
+      }
+
+      lastScannedCode = fullCode;
+      recordScanActivity();
+      verifyLocal(fullCode, true);
+      manualInput.value = '';
+      manualInput.blur();
+    }
+
+    function verifyLocal(code, isManual) {
+      if (!isManual && !code.startsWith(REQUIRED_PREFIX)) {
+        playTone('invalid');
+        showResult('invalid', 'ÉRVÉNYTELEN');
+        return;
+      }
+
+      if (!ticketMap.has(code)) {
+        playTone('invalid');
+        showResult('invalid', 'ÉRVÉNYTELEN');
+        return;
+      }
+
+      const isStanding = isStandingCode(code);
+
+      const currentCount = ticketMap.get(code);
+      const newCount = currentCount + 1;
+      ticketMap.set(code, newCount);
+      localRecentTime.set(code, Date.now());
+      updateStats();
+
+      if (currentCount === 0) {
+        playTone('valid');
+        if (isStanding) {
+          showResult('standing', 'ÉRVÉNYES', 'ÁLLÓHELY');
+        } else {
+          showResult('valid', 'ÉRVÉNYES');
+        }
+      } else {
+        playTone('duplicate');
+        const dupDetail = isStanding
+          ? `${newCount}. beolvasás – ÁLLÓHELY`
+          : `${newCount}. beolvasás`;
+        showResult('duplicate', 'ÚJRA BEOLVASVA', dupDetail);
+      }
+
+      pendingQueue.push(code);
+      processQueue();
+    }
+
+    async function processQueue() {
+      updateQueueBadge();
+      if (isSyncingQueue || pendingQueue.length === 0) return;
+
+      isSyncingQueue = true;
+      const batch = pendingQueue.slice();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ codes: batch })
+        });
+        const serverRes = await res.json();
+
+        pendingQueue.splice(0, batch.length);
+        if (serverRes && serverRes.tickets) {
+          applyServerTickets(serverRes.tickets);
+        }
+
+        isSyncingQueue = false;
+        processQueue();
+      } catch (err) {
+        isSyncingQueue = false;
+        updateQueueBadge();
+        setTimeout(processQueue, 2500 + Math.random() * 1500);
+      }
+    }
+
+    function updateQueueBadge() {
+      const badge = document.getElementById('queueStatus');
+      const btn = document.getElementById('manualSyncBtn');
+      if (!isLoaded) return;
+
+      if (pendingQueue.length > 0) {
+        btn.style.display = 'none';
+        badge.style.display = 'inline';
+        badge.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Mentés: ${pendingQueue.length}`;
+      } else if (isIdleMode) {
+        badge.style.display = 'none';
+        btn.style.display = 'inline-flex';
+      } else {
+        btn.style.display = 'none';
+        badge.style.display = 'inline';
+        badge.innerHTML = '<i class="fa-solid fa-check"></i> Szinkronban';
+      }
+    }
+
+    function showResult(type, title, detail = '') {
+      const box = document.getElementById('result');
+      const detailEl = document.getElementById('statusDetail');
+
+      box.className = type + (type !== 'idle' ? ' flash' : '');
+      document.getElementById('statusTitle').textContent = title;
+
+      if (detail) {
+        detailEl.textContent = detail;
+        detailEl.style.display = 'block';
+      } else {
+        detailEl.textContent = '';
+        detailEl.style.display = 'none';
+      }
+
+      if (type !== 'idle') {
+        setTimeout(() => box.classList.remove('flash'), 120);
+      }
+    }
+
+    function playTone(type) {
+      if (!audioCtx) unlockAudio();
+      if (!audioCtx) return;
+
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'valid') {
+          // 2 magas, emelkedő csengőhang (ti-tíí)
+          beep_(880, now, 0.11, 'sine', 0.7);
+          beep_(1320, now + 0.12, 0.17, 'sine', 0.7);
+        } else if (type === 'duplicate') {
+          // 3 pattogó, középmagas figyelmeztető jelzés (ti-ta-ti)
+          beep_(784, now, 0.09, 'triangle', 0.75);
+          beep_(587, now + 0.12, 0.09, 'triangle', 0.75);
+          beep_(784, now + 0.24, 0.16, 'triangle', 0.75);
+        } else {
+          // 2 mély, lefelé csúszó hiba-búgás (búú-búúú)
+          beep_(240, now, 0.18, 'sawtooth', 0.65, 185);
+          beep_(175, now + 0.21, 0.34, 'sawtooth', 0.65, 110);
+        }
+      } catch (e) {}
+    }
+
+    function beep_(freq, startTime, duration, waveType, volume, endFreq = null) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freq, startTime);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+      }
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    checkInitialAuth();
+  </script>
+</body>
+</html>
