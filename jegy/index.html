@@ -861,8 +861,8 @@
       }
 
       document.getElementById('entryCounter').innerHTML =
-        `<span class="stat-chip">Ülőhely: <span class="val-seated">${seatedEntered}/${seatedTotal - 50} + 50</span></span>` +
-        `<span class="stat-chip">Állóhely: <span class="val-standing">${standingEntered}/${standingTotal}</span></span>`;
+        `<span class="stat-chip">Ülőhely: <span class="val-seated">${seatedEntered - 3}/${seatedTotal - 53} + 50</span></span>` +
+        `<span class="stat-chip">Állóhely: <span class="val-standing">${standingEntered - 3}/${standingTotal - 3}</span></span>`;
     }
 
     async function startCamera() {
@@ -1021,7 +1021,7 @@
     function verifyLocal(code, isManual) {
       if (!isManual && !code.startsWith(REQUIRED_PREFIX)) {
         playTone('invalid');
-        showResult('invalid', 'ÉRVÉNYTELEN');
+        showResult('invalid', 'HAMIS');
         return;
       }
 
